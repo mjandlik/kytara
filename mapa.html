@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#161618">
-<title>Mapa pentatoniky</title>
+<title>Mapa boxů</title>
 <style>
   html, body { margin: 0; height: 100%; background: #161618; color: #F1EFE8; overflow: hidden;
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; user-select: none; }
@@ -31,6 +31,7 @@
   #pages.open { display: flex; }
   #pagesBox { display: flex; flex-direction: column; gap: 10px; min-width: 230px; background: #1f1f1e; padding: 16px; border-radius: 16px; border: 1px solid #444441; }
   #pagesBox .btn { text-decoration: none; padding: 3px 16px; }
+  #pagesTitle { font-size: 20px; font-weight: 700; color: #F1EFE8; text-align: center; }
   #ver { font-size: 12px; color: #5F5E5A; text-align: center; }
 </style>
 </head>
@@ -39,16 +40,15 @@
 <div id="side"><div id="panel"></div><div id="theory"></div></div>
 <div id="keys"><div id="keysGrid"></div></div>
 <div id="pages"><div id="pagesBox">
-  <a class="btn" href="index.html">Trenažér</a>
-  <a class="btn" href="kviz.html">Kvíz na boxy</a>
-  <a class="btn" href="tony.html">Tóny na hmatníku</a>
+  <div id="pagesTitle">Mapa boxů</div>
+  <a class="btn" href="hmatnik.html">← Kytara – hmatník</a>
   <button class="btn" id="pagesClose" type="button">Zavřít</button>
   <div id="ver"></div>
 </div></div>
 <script>
 'use strict';
-// Mapa pentatoniky – verze v06
-const VERSION = 'mapa_v06';
+// Mapa boxů (dřív Mapa pentatoniky) – verze v07
+const VERSION = 'mapa_v07';
 const KEYS = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'B', 'H'];
 const OPENS = [40, 45, 50, 55, 59, 64];            // E A D G H e (MIDI)
 const FRETS = 24;
@@ -113,9 +113,9 @@ const chordBtn = mkBtn('', () => {
   state.chord = CHORD_MODES[(CHORD_MODES.indexOf(state.chord) + 1) % CHORD_MODES.length]; update();
 });
 
-// odkazy na ostatní stránky
+// menu: odkaz zpět na rozcestník a číslo verze
 const pagesEl = document.getElementById('pages');
-mkBtn('Stránky', () => pagesEl.classList.add('open')).classList.add('wide');
+mkBtn('Menu', () => pagesEl.classList.add('open')).classList.add('wide');
 pagesEl.addEventListener('click', e => { if (e.target === pagesEl || e.target.id === 'pagesClose') pagesEl.classList.remove('open'); });
 document.getElementById('ver').textContent = VERSION;
 

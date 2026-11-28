@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#161618">
-<title>Tóny na hmatníku</title>
+<title>Najdi tón</title>
 <link rel="icon" href="icon-192.png">
 <style>
   :root { --bg: #161618; --panel: #26262a; --line: #38383f; --text: #d8d8dc; --strong: #ececee; --mute: #8b8b90;
@@ -58,6 +58,7 @@
   .row > * { flex: 1; min-width: 0; }
   .ghost { height: 46px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); font-size: 15px; color: var(--text);
     display: flex; align-items: center; justify-content: center; text-align: center; text-decoration: none; padding: 0 8px; }
+  .back { align-self: flex-start; height: 40px; padding: 0 14px; }
   .score { font-size: 64px; font-weight: 700; color: var(--strong); line-height: 1; }
   .score small { display: block; font-size: 16px; font-weight: 400; color: var(--mute); margin-top: 8px; }
   .ver { font-size: 12px; color: #5c5c62; text-align: center; }
@@ -88,18 +89,14 @@
 
 <div id="menu" class="scr open">
   <div class="box">
-    <h1>Tóny na hmatníku</h1>
+    <a class="ghost back" href="hmatnik.html">← Kytara – hmatník</a>
+    <h1>Najdi tón</h1>
     <p>Vlevo je <b>tón</b>. Označ ho na krku na <b>všech šesti strunách</b> (pražce 1–12, bez prázdných strun) a dej Zkontrolovat.</p>
     <p>Na každé struně je jedna značka: ťuknutí na jiný pražec ji přesune, ťuknutí na značku ji zruší. Když nevíš, dej Ukázat odpověď, počítá se to jako chyba.</p>
     <p>V kole je všech <b>12 tónů</b> v náhodném pořadí. Tón, který byl špatně, se v kole vrátí znovu.</p>
     <p>Krk je svisle: hlava kytary je nahoře, tlustá struna E vlevo a tenká e vpravo.</p>
     <button id="bStart" class="big" type="button">Start (12 tónů)</button>
     <div id="stats" class="tbl"></div>
-    <div class="row">
-      <a class="ghost" href="index.html">Trenažér</a>
-      <a class="ghost" href="mapa.html">Mapa</a>
-      <a class="ghost" href="kviz.html">Kvíz na boxy</a>
-    </div>
     <div class="row">
       <button id="bReset" class="ghost" type="button">Vymazat pokrok</button>
     </div>
@@ -118,13 +115,16 @@
       <button id="bAgain" class="big" type="button">Další kolo</button>
       <button id="bToMenu" class="ghost" type="button" style="height:var(--bh)">Menu</button>
     </div>
+    <div class="row">
+      <a class="ghost" href="hmatnik.html">← Kytara – hmatník</a>
+    </div>
   </div>
 </div>
 
 <script>
 'use strict';
-// Tóny na hmatníku – verze v01
-const VERSION = 'tony_v01';
+// Najdi tón (dřív Tóny na hmatníku) – verze v02
+const VERSION = 'tony_v02';
 const LS = 'tony-hmatnik';
 const KEYS = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'B', 'H'];   // názvy tónů jako v mapě
 const OPENS = [40, 45, 50, 55, 59, 64];              // E A D G H e (MIDI)

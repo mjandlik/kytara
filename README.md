@@ -1,4 +1,24 @@
-# Kytara – trénink stupnic
+# Kytara
+
+Stránky na GitHub Pages pro učení hmatníku kytary. Všechny jsou samostatné HTML soubory bez knihoven.
+
+## Kytara – hmatník (rozcestník)
+
+**Spuštění:** https://mjandlik.github.io/kytara/hmatnik.html
+
+- úvodní stránka, ze které se spouštějí čtyři aplikace, které patří k sobě:
+  - **Mapa boxů** – `mapa.html`
+  - **Urči základní tóny boxu** – `boxy.html`
+  - **Boxy a struny** – `boxy.html?app=struny`
+  - **Najdi tón** – `tony.html`
+- pod nimi malý odkaz **Trenažér – není finální** (`index.html`); trenažér mezi aplikace rozcestníku nepatří
+- z každé aplikace vede odkaz „← Kytara – hmatník" zpět: v kvízech nahoře na úvodní obrazovce a na obrazovce s výsledkem, v mapě pod tlačítkem Menu, v trenažéru v Nastavení
+- stejný vzhled jako úvodní obrazovky kvízů; telefon na výšku i tablet na šířku
+- stará adresa `kviz.html` přesměrovává na rozcestník (aby dál fungoval uložený odkaz a zástupce na ploše)
+
+Verze: `hmatnik.html` je vždy aktuální, `hmatnik_vNN.html` jsou uložené jednotlivé verze.
+
+## Trenažér – trénink stupnic (není finální)
 
 Webová aplikace (PWA) pro Android tablet Galaxy Tab S11: hmatník kytary ve skutečné velikosti
 (Schecter PT SLS Evil Twin – menzura 648 mm), na kterém se trénuje poloha tónů ve stupnicích.
@@ -9,11 +29,14 @@ Webová aplikace (PWA) pro Android tablet Galaxy Tab S11: hmatník kytary ve sku
 - režim 1 ruka / 2 ruce, slide, pull-off, hammer-on
 - moll pentatonika + blues, boxy E D C A G, obrys boxu přes krajní tóny
 - mapa krku, metronom, nastavení ladění, menzury a kalibrace velikosti
-- v Nastavení odkazy na ostatní stránky (mapa, kvíz na boxy, tóny na hmatníku)
+- v Nastavení odkaz na rozcestník Kytara – hmatník
+- rozpracovaná aplikace, není finální
 
 Verze: `index.html` je vždy aktuální, `kytara_vNN.html` jsou uložené jednotlivé verze.
 
-## Mapa pentatoniky
+## Mapa boxů
+
+Dřív „Mapa pentatoniky".
 
 **Spuštění:** https://mjandlik.github.io/kytara/mapa.html
 
@@ -24,13 +47,15 @@ Verze: `index.html` je vždy aktuální, `kytara_vNN.html` jsou uložené jednot
 - základní tóny s písmenem, písmeno boxu vpravo od krku v barvě rámečku
 - značky na hmatníku (3, 5, 7, 9, 12, 15, 17, 19, 21, 24) a čísla těchto pražců vlevo od krku
 - tlačítko Akord (vyp / 1 b3 5 / názvy): tóny mollového akordu tóniny ve vybraných boxech jako kroužek v barvě boxu s popiskem vpravo nahoře; plný kroužek = hmat akordu (tvar Em, Dm, Cm, Am, Gm), čárkovaný = jiný tón akordu v boxu
-- tlačítko Stránky: odkazy na trenažér, kvíz na boxy a tóny na hmatníku, pod nimi číslo verze
+- tlačítko Menu: název aplikace, odkaz zpět na rozcestník a číslo verze
 
 Verze: `mapa.html` je vždy aktuální, `mapa_vNN.html` jsou uložené jednotlivé verze.
 
-## Kvíz na boxy
+## Urči základní tóny boxu
 
-**Spuštění:** https://mjandlik.github.io/kytara/kviz.html
+**Spuštění:** https://mjandlik.github.io/kytara/boxy.html
+
+Dřív režim „S hmatníkem" v Kvízu na boxy (`kviz.html`).
 
 - kartičky na zkoušení boxů mollové pentatoniky (6 strun, bez bluesových tónů), tvary E D C A G
 - box přes celou obrazovku: jen pražce daného boxu, stejně široké, bez čísel pražců a bez tóniny; tečky na všech tónech boxu ve stejné barvě
@@ -40,17 +65,32 @@ Verze: `mapa.html` je vždy aktuální, `mapa_vNN.html` jsou uložené jednotliv
 - kolo má 10 kartiček, v každém kole všech pět tvarů; tvary s chybami se vracejí častěji; pokrok se ukládá v zařízení
 - kartičky jdou náhodně a nečíslují se (nahoře je jen počet správných); tlačítka s písmeny tvarů se u každé kartičky zamíchají
 - tlačítko Ukázat odpověď odhalí tvar i základní tóny bez odpovídání, počítá se jako chyba
-- druhý režim **Bez hmatníku**: otázky jen textem, odpověď tlačítky; v menu tři volby: Box → struny, Struny → boxy, Mix obou
-  - Box → struny: na kterých strunách má box základní tóny (tlačítka E A D G H e, E = tlustá, e = tenká)
-  - Struny → boxy: které boxy mají základní tón na uvedených strunách; otázka uvede náhodně 1 až všechny struny boxu a označují se všechny boxy, které sedí
-  - tlačítka Ukázat box (bez základních tónů) a Box i základní tóny, obě se počítají jako chyba; po odpovědi se box ukáže vždy
-  - úspěšnost se vede zvlášť pro oba typy otázek
-- v menu odkazy na trenažér, mapu a tóny na hmatníku
 - bez zvuku
 
-Verze: `kviz.html` je vždy aktuální, `kviz_vNN.html` jsou uložené jednotlivé verze.
+## Boxy a struny
 
-## Tóny na hmatníku
+**Spuštění:** https://mjandlik.github.io/kytara/boxy.html?app=struny
+
+Dřív režim „Bez hmatníku" v Kvízu na boxy (`kviz.html`).
+
+- otázky jen textem, odpověď tlačítky; na úvodní obrazovce přepínač **Směr** se třemi polohami, zvolený směr si stránka pamatuje
+  - Box → struny: na kterých strunách má box základní tóny (tlačítka E A D G H e, E = tlustá, e = tenká)
+  - Struny → box: které boxy mají základní tón na uvedených strunách; otázka uvede náhodně 1 až všechny struny boxu a označují se všechny boxy, které sedí
+  - Mix: oba směry se náhodně střídají
+- tlačítka Ukázat box (bez základních tónů) a Box i základní tóny, obě se počítají jako chyba; po odpovědi se box ukáže vždy
+- kolo má 10 otázek; úspěšnost se vede zvlášť pro oba směry
+- bez zvuku
+
+Obě aplikace jsou jeden soubor `boxy.html` (druhá se otevírá parametrem `?app=struny`) a sdílejí kreslení boxu.
+Uložený pokrok je společný s dřívějším `kviz.html` (klíč `kviz-boxy`), takže se přechodem nic neztratilo;
+Vymazat pokrok maže jen pokrok otevřené aplikace.
+
+Verze: `boxy.html` je vždy aktuální, `boxy_vNN.html` jsou uložené jednotlivé verze (v01 navazuje na `kviz_v07`).
+Staré verze kvízu zůstávají jako `kviz_v01.html` až `kviz_v07.html`; `kviz.html` už jen přesměrovává na rozcestník.
+
+## Najdi tón
+
+Dřív „Tóny na hmatníku".
 
 **Spuštění:** https://mjandlik.github.io/kytara/tony.html
 
@@ -65,7 +105,7 @@ Verze: `kviz.html` je vždy aktuální, `kviz_vNN.html` jsou uložené jednotliv
 - tlačítko Ukázat odpověď odhalí polohy bez odpovídání, počítá se jako chyba
 - kolo: všech 12 tónů v náhodném pořadí; tón určený špatně se v kole vrátí znovu (nejdřív po dvou jiných otázkách, nejvýš dvakrát)
 - otázky se nečíslují (je vidět jen počet správných); menu se statistikou po tónech, výsledek kola, pokrok se ukládá v zařízení
-- v menu odkazy na trenažér, mapu a kvíz na boxy a číslo verze
+- v menu odkaz zpět na rozcestník a číslo verze
 - bez zvuku
 
 Verze: `tony.html` je vždy aktuální, `tony_vNN.html` jsou uložené jednotlivé verze.
