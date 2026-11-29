@@ -6,12 +6,13 @@ Stránky na GitHub Pages pro učení hmatníku kytary. Všechny jsou samostatné
 
 **Spuštění:** https://mjandlik.github.io/kytara/hmatnik.html
 
-- úvodní stránka, ze které se spouští pět aplikací, které patří k sobě:
+- úvodní stránka, ze které se spouští šest aplikací, které patří k sobě:
   - **Mapa boxů** – `mapa.html`
   - **Urči základní tóny boxu** – `boxy.html`
   - **Boxy a struny** – `boxy.html?app=struny`
   - **Najdi tón** – `tony.html`
   - **Urči strunu** – `struna.html`
+  - **Přechody mezi boxy** – `prechody.html`
 - pod nimi malý odkaz **Trenažér – není finální** (`index.html`); trenažér mezi aplikace rozcestníku nepatří
 - z každé aplikace vede odkaz „← Kytara – hmatník" zpět: v kvízech nahoře na úvodní obrazovce a na obrazovce s výsledkem, v mapě pod tlačítkem Menu, v trenažéru v Nastavení
 - stejný vzhled jako úvodní obrazovky kvízů; telefon na výšku i tablet na šířku
@@ -142,3 +143,24 @@ Verze: `tony.html` je vždy aktuální, `tony_vNN.html` jsou uložené jednotliv
 - bez zvuku
 
 Verze: `struna.html` je vždy aktuální, `struna_vNN.html` jsou uložené jednotlivé verze.
+
+## Přechody mezi boxy
+
+**Spuštění:** https://mjandlik.github.io/kytara/prechody.html
+
+- kvíz na přechod mezi třemi sousedními boxy mollové pentatoniky (6 strun, bez bluesových tónů), boxy E D C A G
+- zadání: výchozí box a dvě různé struny přechodu (kterékoli ze šesti, i krajní E a e), například „Začni v boxu E, přejdi na strunách A + G"
+- rozklad jde od tlusté struny E po tenkou e: na každé struně 2 tóny, na struně přechodu 3 (třetí je horní tón sousedního boxu směrem k tělu); po prvním přechodu se pokračuje v prostředním boxu, po druhém v pravém; celkem 14 tónů
+  - příklad E, A + G: E 1, 4; A 1, 3, 6; D 3, 6; G 3, 5, 8; H 6, 9; e 6, 8
+- výchozí box začíná na 1. pražci, takže první tón na struně E je na 1. pražci (boxy E, A) nebo na 2. pražci (boxy D, C, G); celý rozklad se vejde do pražců 1–9
+- telefon na výšku: krk přes celou výšku, hlava nahoře, tělo dole, tlustá struna E vlevo; 15 pražců, které se k tělu zužují
+- na krku nejsou orientační tečky, čísla pražců ani názvy strun
+- dotyk: reaguje celé políčko struna × pražec; ťuknutí přidá značku, ťuknutí na značku ji zruší; na pořadí ťukání nezáleží a počet značek na struně není omezený
+- Zkontrolovat jde dát kdykoli (stačí jedna značka); po kontrole se ukáže celý rozklad se zelenou čárou, kudy prochází: správně označený tón zeleně, vynechaný zeleně čárkovaně, značka mimo rozklad červeně; pod zadáním se vypíšou tři boxy, kterými rozklad vede
+- tlačítko Ukázat odpověď odhalí rozklad bez odpovídání, počítá se jako chyba
+- kolo má 10 úloh: každý výchozí box dvakrát (nikdy dvakrát po sobě), u každé úlohy jiná dvojice strun; úloha vyřešená špatně se v kole vrátí znovu (nejdřív po dvou jiných úlohách, nejvýš dvakrát)
+- úlohy se nečíslují (je vidět jen počet správných); statistika po výchozích boxech, výsledek kola, pokrok se ukládá v zařízení (klíč `kviz-prechody`)
+- v menu a na obrazovce s výsledkem odkaz zpět na rozcestník, v menu číslo verze
+- bez zvuku
+
+Verze: `prechody.html` je vždy aktuální, `prechody_vNN.html` jsou uložené jednotlivé verze.
