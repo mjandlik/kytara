@@ -24,12 +24,15 @@
     display: flex; align-items: center; justify-content: center; padding: 0; }
   .ic svg { width: 22px; height: 22px; }
   #prog { text-align: center; font-size: 15px; font-weight: 600; color: var(--strong); white-space: nowrap; }
-  #ask { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; }
-  .lbl { font-size: 14px; color: var(--mute); line-height: 1.25; }
-  #qBox { font-size: clamp(50px, 15vw, 80px); font-weight: 700; line-height: 1; color: var(--strong); margin-bottom: 12px; }
-  #qStr { font-size: clamp(30px, 9.5vw, 50px); font-weight: 700; line-height: 1.1; color: var(--strong); white-space: nowrap; margin-bottom: 12px; }
-  #qStr i { font-style: normal; font-weight: 400; color: var(--mute); padding: 0 0.18em; }
-  #msg { min-height: 5.6em; line-height: 1.4; font-size: 14px; color: var(--mute); }
+  /* Zadání a zpráva jsou otočené o 90° po směru hodinových ručiček: čtou se s telefonem drženým na šířku (hlava krku vlevo).
+     Řádek běží shora dolů, další řádky přibývají směrem doleva (při držení na šířku tedy pod sebou). */
+  #ask { flex: 1; min-height: 0; writing-mode: vertical-rl; text-orientation: sideways; display: flex; flex-direction: row;
+    align-items: center; justify-content: center; gap: 16px; text-align: center; overflow: hidden; }
+  .grp { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .lbl { font-size: 14px; color: var(--mute); line-height: 1.25; white-space: nowrap; }
+  #qBox, #qStr { font-size: clamp(40px, 13.5vw, 64px); font-weight: 700; line-height: 1; color: var(--strong); white-space: nowrap; }
+  #qStr i { font-style: normal; font-weight: 400; color: var(--mute); padding: 0.18em 0; }
+  #msg { inline-size: 150px; line-height: 1.4; font-size: 14px; color: var(--mute); }
   #msg .ok { color: var(--ok); font-weight: 600; }
   #msg .bad { color: var(--bad); font-weight: 600; }
   #msg b { color: var(--strong); font-weight: 600; white-space: nowrap; }
@@ -79,10 +82,8 @@
     </div>
     <div id="prog"></div>
     <div id="ask">
-      <div class="lbl">Začni v boxu</div>
-      <div id="qBox"></div>
-      <div class="lbl">Přejdi na strunách</div>
-      <div id="qStr"></div>
+      <div class="grp"><div class="lbl">Začni v boxu</div><div id="qBox"></div></div>
+      <div class="grp"><div class="lbl">Přejdi na strunách</div><div id="qStr"></div></div>
       <div id="msg" aria-live="polite"></div>
     </div>
     <div id="acts">
@@ -99,7 +100,7 @@
     <h1>Přechody mezi boxy</h1>
     <p>Zadání určí <b>box</b>, ve kterém začínáš, a <b>dvě struny</b> přechodu. Označ na krku celý rozklad od tlusté E po tenkou e: na každé struně 2 tóny, na struně přechodu 3 (třetí už patří do dalšího boxu vpravo). Celkem <b>14 tónů</b> přes tři boxy.</p>
     <p>Výchozí box začíná na 1. pražci. Ťuknutí na značku ji zruší, na pořadí nezáleží. Ukázat odpověď se počítá jako chyba.</p>
-    <p>Mollová pentatonika, boxy <b>E D C A G</b>. Hlava je nahoře, tlustá struna E vlevo.</p>
+    <p>Mollová pentatonika, boxy <b>E D C A G</b>. Hlava je nahoře, tlustá struna E vlevo. Zadání je otočené pro telefon držený na šířku (hlava krku vlevo).</p>
     <button id="bStart" class="big" type="button"></button>
     <div id="stats" class="tbl"></div>
     <div class="row">
@@ -128,8 +129,8 @@
 
 <script>
 'use strict';
-// Přechody mezi boxy – verze v01
-const VERSION = 'prechody_v01';
+// Přechody mezi boxy – verze v02
+const VERSION = 'prechody_v02';
 const LS = 'kviz-prechody';
 const OPENS = [40, 45, 50, 55, 59, 64];              // E A D G H e (MIDI)
 const NAMES = ['E', 'A', 'D', 'G', 'H', 'e'];        // E = tlustá struna, e = tenká
@@ -295,7 +296,7 @@ function draw() {
     const ring = `stroke="#ffffff" stroke-width="${P(Math.max(2.5, r * 0.14))}"`;
     if (kind === 'sel') o.push(`<circle cx="${P(x)}" cy="${P(y)}" r="${P(r)}" fill="#a06ee0" ${ring}/><circle cx="${P(x)}" cy="${P(y)}" r="${P(r * 0.3)}" fill="#ffffff"/>`);
     else if (kind === 'show') o.push(`<circle cx="${P(x)}" cy="${P(y)}" r="${P(r)}" fill="#46b477" ${ring}/><circle cx="${P(x)}" cy="${P(y)}" r="${P(r * 0.3)}" fill="#ffffff"/>`);
-    else if (kind === 'ok') o.push(`<circle cx="${P(x)}" cy="${P(y)}" r="${P(r)}" fill="#46b477" ${ring}/><path d="M${P(x - r * 0.42)},${P(y + r * 0.02)} L${P(x - r * 0.1)},${P(y + r * 0.34)} L${P(x + r * 0.44)},${P(y - r * 0.3)}" fill="none" stroke="#ffffff" stroke-width="${P(r * 0.2)}" stroke-linecap="round" stroke-linejoin="round"/>`);
+    else if (kind === 'ok') o.push(`<circle cx="${P(x)}" cy="${P(y)}" r="${P(r)}" fill="#46b477" ${ring}/><path transform="rotate(90 ${P(x)} ${P(y)})" d="M${P(x - r * 0.42)},${P(y + r * 0.02)} L${P(x - r * 0.1)},${P(y + r * 0.34)} L${P(x + r * 0.44)},${P(y - r * 0.3)}" fill="none" stroke="#ffffff" stroke-width="${P(r * 0.2)}" stroke-linecap="round" stroke-linejoin="round"/>`);
     else if (kind === 'miss') {                      // správné místo, které zůstalo neoznačené
       const sw = Math.max(3, r * 0.2);
       o.push(`<circle cx="${P(x)}" cy="${P(y)}" r="${P(r - sw / 2)}" fill="#1e1915" stroke="#46b477" stroke-width="${P(sw)}" stroke-dasharray="${P(r * 0.5)} ${P(r * 0.28)}"/><circle cx="${P(x)}" cy="${P(y)}" r="${P(r * 0.26)}" fill="#46b477"/>`);

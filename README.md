@@ -155,6 +155,7 @@ Verze: `struna.html` je vždy aktuální, `struna_vNN.html` jsou uložené jedno
 - výchozí box začíná na 1. pražci, takže první tón na struně E je na 1. pražci (boxy E, A) nebo na 2. pražci (boxy D, C, G); celý rozklad se vejde do pražců 1–9
 - telefon na výšku: krk přes celou výšku, hlava nahoře, tělo dole, tlustá struna E vlevo; 15 pražců, které se k tělu zužují
 - na krku nejsou orientační tečky, čísla pražců ani názvy strun
+- od v02 jsou zadání (box a struny) a zpráva s výsledkem otočené o 90° po směru hodinových ručiček: stránka zůstává na výšku (otáčení obrazovky nemusí být zapnuté) a telefon se drží na šířku s hlavou krku vlevo a tlustou strunou E dole; stejně je otočená fajfka ve správně označených tónech; tlačítka, počítadlo, menu a výsledek kola zůstávají na výšku
 - dotyk: reaguje celé políčko struna × pražec; ťuknutí přidá značku, ťuknutí na značku ji zruší; na pořadí ťukání nezáleží a počet značek na struně není omezený
 - Zkontrolovat jde dát kdykoli (stačí jedna značka); po kontrole se ukáže celý rozklad se zelenou čárou, kudy prochází: správně označený tón zeleně, vynechaný zeleně čárkovaně, značka mimo rozklad červeně; pod zadáním se vypíšou tři boxy, kterými rozklad vede
 - tlačítko Ukázat odpověď odhalí rozklad bez odpovídání, počítá se jako chyba
