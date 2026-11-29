@@ -66,6 +66,12 @@ Dřív režim „S hmatníkem" v Kvízu na boxy (`kviz.html`).
 - kolo má 10 kartiček, v každém kole všech pět tvarů; tvary s chybami se vracejí častěji; pokrok se ukládá v zařízení
 - kartičky jdou náhodně a nečíslují se (nahoře je jen počet správných); tlačítka s písmeny tvarů se u každé kartičky zamíchají
 - tlačítko Ukázat odpověď odhalí tvar i základní tóny bez odpovídání, počítá se jako chyba
+- od `boxy_v02` přepínač **Tečky** na úvodní obrazovce (Zobrazené / Skryté), volbu si stránka pamatuje
+  - Skryté: zadání jmenuje box a hmatník je prázdný; výběr tvaru odpadá a ťuká se na místa základních tónů
+  - výřez má vždy 5 pražců a box začíná na levém pražci
+  - reaguje celé políčko struna × pražec; na struně je nejvýš jedna značka, ťuknutí na jiný pražec ji přesune, ťuknutí na značku ji zruší
+  - po kontrole se ukáže celý box: správně označený základní tón zeleně, vynechaný zeleně čárkovaně, značka mimo základní tón červeně
+  - vlastní statistika (v tabulce Úspěšnost je vidět ta, která patří ke zvolené poloze přepínače); Vymazat pokrok maže obě
 - bez zvuku
 
 ## Boxy a struny

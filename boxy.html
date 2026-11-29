@@ -140,10 +140,17 @@
   <div class="sec" data-app="zaklad">
     <h1>Urči základní tóny boxu</h1>
     <p>Mollová pentatonika, 6 strun, tvary <b>E D C A G</b>. Kartičky jdou náhodně a tvary, které neumíš, se vracejí častěji.</p>
-    <p>Ťukni na tečky, které jsou <b>základní tóny</b>, a vyber <b>tvar boxu</b>. Krk je vodorovně: hlava vlevo, tlustá struna E dole, tenká e nahoře.</p>
+    <p>Krk je vodorovně: hlava vlevo, tlustá struna E dole, tenká e nahoře.</p>
+    <h2>Tečky</h2>
+    <div id="dots" class="seg">
+      <button type="button" data-dots="on">Zobrazené</button>
+      <button type="button" data-dots="off">Skryté</button>
+    </div>
+    <p id="dotsInfo"></p>
     <button id="bStart" class="big" type="button">Start (10 kartiček)</button>
     <h2>Úspěšnost</h2>
     <div id="stats" class="tbl"></div>
+    <div id="stats3" class="tbl t3"></div>
   </div>
   <div class="sec" data-app="struny">
     <h1>Boxy a struny</h1>
@@ -186,10 +193,10 @@
 
 <script>
 'use strict';
-// Boxy – verze v01 (navazuje na kviz_v07). Jeden soubor, dvě aplikace:
-//   boxy.html            = Urči základní tóny boxu (box na hmatníku)
+// Boxy – verze v02 (v01 navazuje na kviz_v07). Jeden soubor, dvě aplikace:
+//   boxy.html            = Urči základní tóny boxu (box na hmatníku; tečky zobrazené, nebo skryté)
 //   boxy.html?app=struny = Boxy a struny (bez hmatníku, přepínač směru)
-const VERSION = 'boxy_v01';
+const VERSION = 'boxy_v02';
 const APP = new URLSearchParams(location.search).get('app') === 'struny' ? 'struny' : 'zaklad';
 const LS = 'kviz-boxy';
 const OPENS = [40, 45, 50, 55, 59, 64];              // E A D G H e (MIDI)
@@ -202,6 +209,7 @@ const IDS = SHAPES.map(s => s.id);
 const ROUND = 10;
 const WEIGHT = [8, 5, 3, 2, 1];                      // čím líp tvar umíš (úroveň 0–4), tím míň se vrací
 const HIT_PAD = 10;                                  // lem kolem tečky, který ještě reaguje na dotyk (asi 2 mm)
+const BLIND_N = 5;                                   // bez teček má výřez vždy 5 pražců a box začíná na levém
 const ASPECT = 0.83;                                 // výška krku vůči šířce obrázku v režimu bez hmatníku (jako na telefonu s hmatníkem)
 
 // Tóny boxu: na každé struně dva sousední tóny stupnice, navazující na předchozí strunu (stejně jako v mapě).
@@ -227,11 +235,13 @@ SHAPES.forEach(s => {
 });
 
 // ---------- uložený pokrok ----------
-// lv/st = Urči základní tóny boxu; txt.A = box → struny, txt.B = struny → box; dir = naposledy zvolený směr v Boxy a struny
+// lv/st = Urči základní tóny boxu s tečkami; blind = totéž bez teček; dots = naposledy zvolené tečky ('on' / 'off')
+// txt.A = box → struny, txt.B = struny → box; dir = naposledy zvolený směr v Boxy a struny
 const blank = () => {
-  const o = { lv: {}, st: {}, txt: { A: { lv: {}, st: {} }, B: { lv: {}, st: {} } }, dir: 'A' };
+  const o = { lv: {}, st: {}, blind: { lv: {}, st: {} }, dots: 'on', txt: { A: { lv: {}, st: {} }, B: { lv: {}, st: {} } }, dir: 'A' };
   IDS.forEach(id => {
     o.lv[id] = 0; o.st[id] = { n: 0, shape: 0, roots: 0, full: 0 };
+    o.blind.lv[id] = 0; o.blind.st[id] = { n: 0, ok: 0 };
     ['A', 'B'].forEach(k => { o.txt[k].lv[id] = 0; o.txt[k].st[id] = { n: 0, ok: 0 }; });
   });
   return o;
@@ -243,12 +253,15 @@ try {
   if (o && o.lv && o.st) IDS.forEach(id => {
     store.lv[id] = lvOk(o.lv[id]);
     if (o.st[id]) Object.assign(store.st[id], o.st[id]);
+    const bl = o.blind;
+    if (bl && bl.lv && bl.st) { store.blind.lv[id] = lvOk(bl.lv[id]); if (bl.st[id]) Object.assign(store.blind.st[id], bl.st[id]); }
     ['A', 'B'].forEach(k => {
       const t = o.txt && o.txt[k];
       if (t && t.lv && t.st) { store.txt[k].lv[id] = lvOk(t.lv[id]); if (t.st[id]) Object.assign(store.txt[k].st[id], t.st[id]); }
     });
   });
   if (o && ['A', 'B', 'mix'].includes(o.dir)) store.dir = o.dir;
+  if (o && ['on', 'off'].includes(o.dots)) store.dots = o.dots;
 } catch (e) { /* nic */ }
 function save() { try { localStorage.setItem(LS, JSON.stringify(store)); } catch (e) { /* nic */ } }
 
@@ -256,12 +269,13 @@ function save() { try { localStorage.setItem(LS, JSON.stringify(store)); } catch
 const $ = id => document.getElementById(id);
 const app = $('app'), stage = $('stage'), board = $('board'), msg = $('msg'), go = $('go'), rev = $('rev'), prog = $('prog');
 const shapesEl = $('shapes'), strsEl = $('strs'), hintsEl = $('hints'), qEl = $('q'), h1 = $('h1'), h2 = $('h2');
-let round = null;   // { mode:'vis'|'A'|'B'|'mix', done, full, shape, roots, seen:Set, last, per:{id:{n,full}}, byKind:{A:{n,ok},B:{n,ok}} }
+let round = null;   // { mode:'vis'|'blind'|'A'|'B'|'mix', done, full, shape, roots, seen:Set, last, per:{id:{n,full}}, byKind:{A:{n,ok},B:{n,ok}} }
 // card.kind: 'vis' = s hmatníkem { id, box, order, sel:Set(tečky), pick, checked, revealed, okShape, okRoots }
+//            'blind' = hmatník bez teček, box je v zadání { id, box, sel:Map(struna → pražec ve výřezu), checked, revealed, okRoots }
 //            'A' = box → struny  { id, sel:Set(struny), answer:Set(struny), hint, hinted, checked, okAns }
 //            'B' = struny → boxy { id, strings, order, sel:Set(tvary), answer:Set(tvary), hint, hinted, checked, okAns }
 let card = null;
-let geo = null;     // poloha teček na obrazovce pro dotyk (jen režim s hmatníkem)
+let geo = null;     // poloha teček a políček na obrazovce pro dotyk (jen s hmatníkem)
 
 const tog = (set, v) => { if (set.has(v)) set.delete(v); else set.add(v); };
 const shapeBtns = SHAPES.map(s => {
@@ -310,10 +324,12 @@ function startRound(mode) {
 }
 function nextCard() {
   const kind = round.mode === 'mix' ? (Math.random() < 0.5 ? 'A' : 'B') : round.mode;
-  const id = pickShape(kind === 'vis' ? store.lv : store.txt[kind].lv);
+  const id = pickShape(kind === 'vis' ? store.lv : kind === 'blind' ? store.blind.lv : store.txt[kind].lv);
   round.seen.add(id); round.last = id;
   if (kind === 'vis') {
     card = { kind, id, box: BOXES[id], order: shuffledIds(), sel: new Set(), pick: null, checked: false, revealed: false, okShape: false, okRoots: false };
+  } else if (kind === 'blind') {                     // box je v zadání, na prázdném hmatníku se označí základní tóny
+    card = { kind, id, box: BOXES[id], sel: new Map(), checked: false, revealed: false, okRoots: false };
   } else if (kind === 'A') {                         // na kterých strunách má box základní tóny
     card = { kind, id, sel: new Set(), answer: new Set(ROOT_STR[id]), hint: 0, hinted: false, checked: false, okAns: false };
   } else {                                           // které boxy mají základní tón na uvedených strunách (náhodně 1 až všechny struny boxu)
@@ -345,6 +361,18 @@ function check(reveal) {
   store.lv[card.id] = full ? Math.min(4, store.lv[card.id] + 1) : 0;
   save(); refresh();
 }
+// Bez teček: správně je, když značky sedí přesně na všech základních tónech boxu (struna + pražec).
+function checkBlind(reveal) {
+  const roots = card.box.dots.filter(d => d.root);
+  if (reveal) { card.revealed = true; card.sel.clear(); }
+  card.okRoots = !reveal && roots.length === card.sel.size && roots.every(d => card.sel.get(d.s) === d.c);
+  card.checked = true;
+  tally(card.okRoots);
+  const B = store.blind;
+  B.st[card.id].n++; B.st[card.id].ok += card.okRoots ? 1 : 0;
+  B.lv[card.id] = card.okRoots ? Math.min(4, B.lv[card.id] + 1) : 0;
+  save(); refresh();
+}
 // Režim bez hmatníku: správně je jen úplná odpověď; s nápovědou (ukázaný box) se počítá jako chyba.
 function checkTxt() {
   card.okAns = card.sel.size === card.answer.size && [...card.answer].every(x => card.sel.has(x));
@@ -362,14 +390,18 @@ go.addEventListener('click', () => {
   if (!card) return;
   if (!card.checked) {
     if (card.kind === 'vis') { if (card.pick && card.sel.size) check(false); }
+    else if (card.kind === 'blind') { if (card.sel.size) checkBlind(false); }
     else if (card.sel.size) checkTxt();
     return;
   }
   if (round.done >= ROUND) showEnd(); else nextCard();
 });
-rev.addEventListener('click', () => { if (card && card.kind === 'vis' && !card.checked) check(true); });
+rev.addEventListener('click', () => {
+  if (!card || card.checked) return;
+  if (card.kind === 'vis') check(true); else if (card.kind === 'blind') checkBlind(true);
+});
 [h1, h2].forEach((b, i) => b.addEventListener('click', () => {
-  if (!card || card.kind === 'vis' || card.checked) return;
+  if (!card || (card.kind !== 'A' && card.kind !== 'B') || card.checked) return;
   card.hint = i + 1; card.hinted = true; refresh();   // 1 = box bez základních tónů, 2 = se základními tóny
 }));
 
@@ -379,6 +411,7 @@ const GRAD = '<defs><linearGradient id="fg" x1="0" y1="0" x2="1" y2="0"><stop of
 
 // Nakreslí box do obdélníku R. Krk je vodorovně: hlava vlevo, tlustá struna E dole, tenká e nahoře.
 // neckW = výška krku přes struny (krk je v R svisle uprostřed); stateOf(i, d) = stav tečky.
+// b = { n: počet pražců ve výřezu, dots: [{ s: struna, c: pražec ve výřezu }] }. Vrací polohy teček a funkci cellAt(x, y) → políčko struna × pražec.
 function fretboard(o, b, R, neckW, stateOf) {
   const A = R.w, C = R.h;                            // A = délka podél krku, C = šířka přes struny
   const LBL = Math.max(24, Math.min(44, C * 0.06));  // proužek s názvy strun na straně hlavy
@@ -450,7 +483,11 @@ function fretboard(o, b, R, neckW, stateOf) {
       default: o.push(circ(r, `fill="#8e8e93" stroke="#a06ee0" stroke-width="${P(Math.max(2, r * 0.09))}"`));
     }
   });
-  return { pts, r };
+  const cellAt = (x, y) => {
+    const c = Math.floor((x - R.x - a0) / cell - SL), s = Math.floor((R.y + C - y - PAD) / sp);
+    return c >= 0 && c < b.n && s >= 0 && s < 6 ? { s, c } : null;
+  };
+  return { pts, r, cellAt };
 }
 
 function draw() {
@@ -458,15 +495,27 @@ function draw() {
   const w = stage.clientWidth, h = stage.clientHeight;
   if (!w || !h) return;
   const o = [GRAD];
+  const EDGE = Math.max(4, h * 0.012);
+  const neckW = (h - 2 * EDGE) * (h > w ? 0.6 : 1);    // na výšku je krk nižší (60 % místa), aby měl proporce kytary
   if (card.kind === 'vis') {
-    const EDGE = Math.max(4, h * 0.012);
-    const neckW = (h - 2 * EDGE) * (h > w ? 0.6 : 1);  // na výšku je krk nižší (60 % místa), aby měl proporce kytary
     geo = fretboard(o, card.box, { x: 0, y: 0, w, h }, neckW, (i, d) => {
       const sel = card.sel.has(i);
       if (!card.checked) return sel ? 'sel' : 'idle';
       if (d.root) return card.revealed ? 'root' : sel ? 'ok' : 'missed';
       return sel ? 'bad' : 'dim';
     });
+  } else if (card.kind === 'blind') {
+    // Před kontrolou jen vlastní značky na prázdném hmatníku; po kontrole celý box a značky mimo základní tóny červeně.
+    const list = [];
+    if (!card.checked) card.sel.forEach((c, s) => list.push({ s, c, st: 'sel' }));
+    else {
+      card.box.dots.forEach(d => {
+        const m = card.sel.get(d.s) === d.c;
+        list.push({ s: d.s, c: d.c, st: d.root ? (card.revealed ? 'root' : m ? 'ok' : 'missed') : m ? 'bad' : 'dim' });
+      });
+      card.sel.forEach((c, s) => { if (!card.box.dots.some(d => d.s === s && d.c === c)) list.push({ s, c, st: 'bad' }); });
+    }
+    geo = fretboard(o, { n: BLIND_N, dots: list }, { x: 0, y: 0, w, h }, neckW, (i, d) => d.st);
   } else { geo = null; drawTxt(o, w, h); }
   board.setAttribute('viewBox', `0 0 ${w} ${h}`);
   board.innerHTML = o.join('');
@@ -493,14 +542,24 @@ function drawTxt(o, w, h) {
 
 function refresh() {
   if (!card) return;
-  const txt = card.kind !== 'vis';
+  const txt = card.kind === 'A' || card.kind === 'B', blind = card.kind === 'blind';
   prog.textContent = 'Správně ' + round.full;         // bez pořadí kartičky
   app.classList.toggle('txt', txt); app.classList.toggle('pre', !card.checked);
-  qEl.hidden = !txt; strsEl.hidden = card.kind !== 'A'; shapesEl.hidden = card.kind === 'A';
+  qEl.hidden = !txt && !blind; strsEl.hidden = card.kind !== 'A'; shapesEl.hidden = card.kind === 'A' || blind;
   hintsEl.hidden = !txt || card.checked; rev.hidden = txt || card.checked;
   go.textContent = !card.checked ? 'Zkontrolovat' : round.done >= ROUND ? 'Výsledek' : 'Další';
-  if (txt) refreshTxt(); else refreshVis();
+  if (txt) refreshTxt(); else if (blind) refreshBlind(); else refreshVis();
   draw();
+}
+function refreshBlind() {
+  qEl.innerHTML = `<div class="qs">Označ na hmatníku základní tóny</div><div class="qb">box ${card.id}</div>`;
+  if (!card.checked) {
+    go.disabled = !card.sel.size;
+    msg.textContent = card.sel.size ? '' : 'Box začíná na levém pražci';
+  } else {
+    go.disabled = false;
+    msg.innerHTML = card.revealed ? 'Správná odpověď' : card.okRoots ? '<span class="ok">Základní tóny ✓</span>' : '<span class="bad">Základní tóny ✗</span>';
+  }
 }
 function refreshVis() {
   shapeBtns.forEach(({ id, el }) => {
@@ -550,9 +609,16 @@ function refreshTxt() {
 }
 
 board.addEventListener('pointerdown', e => {
-  if (!card || card.kind !== 'vis' || card.checked || !geo) return;
+  if (!card || (card.kind !== 'vis' && card.kind !== 'blind') || card.checked || !geo) return;
   e.preventDefault();
   const rc = board.getBoundingClientRect(), x = e.clientX - rc.left, y = e.clientY - rc.top;
+  if (card.kind === 'blind') {                         // reaguje celé políčko struna × pražec; na struně je nejvýš jedna značka
+    const hit = geo.cellAt(x, y);
+    if (!hit) return;
+    if (card.sel.get(hit.s) === hit.c) card.sel.delete(hit.s); else card.sel.set(hit.s, hit.c);
+    refresh();
+    return;
+  }
   let best = -1, bd = Infinity;
   geo.pts.forEach((p, i) => { const d = Math.hypot(p[0] - x, p[1] - y); if (d < bd) { bd = d; best = i; } });
   if (best < 0 || bd > geo.r + HIT_PAD) return;      // reaguje jen tečka a úzký lem kolem ní
@@ -570,6 +636,18 @@ const DIR_INFO = {
   B: 'Otázka jsou <b>struny</b> se základními tóny a ty označíš <b>všechny boxy</b>, které sedí.',
   mix: 'Oba směry se náhodně střídají.',
 };
+const DOTS_INFO = {
+  on: 'Na hmatníku je box s tečkami. Ťukneš na tečky, které jsou <b>základní tóny</b>, a vybereš <b>tvar boxu</b>.',
+  off: 'Zadání je <b>box</b> a hmatník je prázdný. Ťukneš na místa, kde má box <b>základní tóny</b>. Výřez má vždy 5 pražců a box začíná na levém. Na struně může být jen jedna značka.',
+};
+function showDots() {
+  document.querySelectorAll('#dots button').forEach(b => {
+    const on = b.dataset.dots === store.dots;
+    b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
+  });
+  $('dotsInfo').innerHTML = DOTS_INFO[store.dots];
+  $('stats').hidden = store.dots !== 'on'; $('stats3').hidden = store.dots !== 'off';   // každá volba má vlastní statistiku
+}
 function showDir() {
   document.querySelectorAll('#dir button').forEach(b => {
     const on = b.dataset.dir === store.dir;
@@ -581,6 +659,10 @@ function showMenu() {
   let h = '<div class="h">Tvar</div><div class="h">Zkoušeno</div><div class="h">Tvar správně</div><div class="h">Zákl. tóny správně</div>';
   SHAPES.forEach(s => { const t = store.st[s.id]; h += `<div class="k">${s.id}</div><div>${t.n}×</div><div>${pct(t.shape, t.n)}</div><div>${pct(t.roots, t.n)}</div>`; });
   $('stats').innerHTML = h;
+  h = '<div class="h">Tvar</div><div class="h">Zkoušeno</div><div class="h">Zákl. tóny správně</div>';
+  SHAPES.forEach(s => { const t = store.blind.st[s.id]; h += `<div class="k">${s.id}</div><div>${t.n}×</div><div>${pct(t.ok, t.n)}</div>`; });
+  $('stats3').innerHTML = h;
+  showDots();
   h = '<div class="h">Tvar</div><div class="h">Box → struny</div><div class="h">Struny → box</div>';
   const cell = t => t.n ? `${pct(t.ok, t.n)} (${t.n}×)` : '–';
   SHAPES.forEach(s => { h += `<div class="k">${s.id}</div><div>${cell(store.txt.A.st[s.id])}</div><div>${cell(store.txt.B.st[s.id])}</div>`; });
@@ -590,15 +672,17 @@ function showMenu() {
   $('end').classList.remove('open'); $('menu').classList.add('open');
 }
 function showEnd() {
-  const txt = round.mode !== 'vis';
-  $('endScore').innerHTML = `${round.full} / ${ROUND}<small>${txt ? 'otázek správně bez ukázání boxu' : 'kartiček celých správně'}</small>`;
-  if (txt) {
+  const blind = round.mode === 'blind', txt = round.mode !== 'vis' && !blind;
+  $('endScore').innerHTML = `${round.full} / ${ROUND}<small>${txt ? 'otázek správně bez ukázání boxu' : blind ? 'kartiček správně' : 'kartiček celých správně'}</small>`;
+  $('endLines').hidden = blind;
+  if (blind) $('endLines').innerHTML = '';
+  else if (txt) {
     const ln = [];
     if (round.byKind.A.n) ln.push(`Box → struny: <b>${round.byKind.A.ok} / ${round.byKind.A.n}</b>`);
     if (round.byKind.B.n) ln.push(`Struny → box: <b>${round.byKind.B.ok} / ${round.byKind.B.n}</b>`);
     $('endLines').innerHTML = ln.join('<br>');
   } else $('endLines').innerHTML = `Tvar správně: <b>${round.shape} / ${ROUND}</b><br>Základní tóny správně: <b>${round.roots} / ${ROUND}</b>`;
-  let h = `<div class="h">Tvar</div><div class="h">${txt ? 'Otázek' : 'Kartiček'}</div><div class="h">${txt ? 'Správně' : 'Celé správně'}</div><div class="h">Úspěšnost</div>`;
+  let h = `<div class="h">Tvar</div><div class="h">${txt ? 'Otázek' : 'Kartiček'}</div><div class="h">${txt || blind ? 'Správně' : 'Celé správně'}</div><div class="h">Úspěšnost</div>`;
   let worst = 1; const weak = [];
   SHAPES.forEach(s => {
     const p = round.per[s.id] || { n: 0, full: 0 };
@@ -615,13 +699,14 @@ let resetArmed = false;
 $('bReset').addEventListener('click', () => {
   if (!resetArmed) { resetArmed = true; $('bReset').textContent = 'Opravdu vymazat?'; return; }
   const b = blank();                                   // maže se jen pokrok otevřené aplikace
-  if (APP === 'zaklad') { store.lv = b.lv; store.st = b.st; } else store.txt = b.txt;
+  if (APP === 'zaklad') { store.lv = b.lv; store.st = b.st; store.blind = b.blind; } else store.txt = b.txt;
   save(); showMenu();
 });
-$('bStart').addEventListener('click', () => startRound('vis'));
+$('bStart').addEventListener('click', () => startRound(store.dots === 'off' ? 'blind' : 'vis'));
+document.querySelectorAll('#dots button').forEach(b => b.addEventListener('click', () => { store.dots = b.dataset.dots; save(); showDots(); }));
 $('bStartTxt').addEventListener('click', () => startRound(store.dir));
 document.querySelectorAll('#dir button').forEach(b => b.addEventListener('click', () => { store.dir = b.dataset.dir; save(); showDir(); }));
-$('bAgain').addEventListener('click', () => startRound(round ? round.mode : APP === 'zaklad' ? 'vis' : store.dir));
+$('bAgain').addEventListener('click', () => startRound(round ? round.mode : APP === 'zaklad' ? (store.dots === 'off' ? 'blind' : 'vis') : store.dir));
 document.querySelectorAll('#menu .sec').forEach(el => { el.hidden = el.dataset.app !== APP; });
 document.title = APP === 'zaklad' ? 'Urči základní tóny boxu' : 'Boxy a struny';
 $('bToMenu').addEventListener('click', showMenu);
