@@ -120,9 +120,10 @@ Verze: `tony.html` je vždy aktuální, `tony_vNN.html` jsou uložené jednotliv
 - na krku je nultý pražec a prvních pět pražců se značkami na 3. a 5. pražci, žádný box
 - na úvodní obrazovce přepínač **Směr** se třemi polohami, zvolený směr si stránka pamatuje
   - Struna → název: jedna struna je zvýrazněná, název se vybere jedním ze šesti tlačítek; tlačítka se u každé otázky zamíchají (nikdy nejsou po řadě)
-  - Název → struna: zadaný je název a struna se označí ťuknutím na krku; reaguje celý pás struny, ťuknutí na jinou strunu označení přesune
+  - Název → struna: zadaný je název a na krku se ťukne na strunu; reaguje celý pás struny po celé délce krku
   - Mix: oba směry se střídají, každá struna přijde jednou v každém směru
-- odpověď se potvrzuje tlačítkem Zkontrolovat; Ukázat odpověď odhalí řešení bez odpovídání a počítá se jako chyba
+- odpověď se vyhodnotí hned po ťuknutí (od v02 bez tlačítek Zkontrolovat a Další) a další otázka nebo výsledek přijde sám: po správné odpovědi za 1 s, po chybě a po Ukázat odpověď za 2 s
+- Ukázat odpověď odhalí řešení bez odpovídání a počítá se jako chyba
 - kolo má 12 otázek, každá struna dvakrát, stejná struna nejde dvakrát po sobě; struna určená špatně se v kole vrátí znovu (nejdřív po dvou jiných otázkách, nejvýš dvakrát)
 - otázky se nečíslují (je vidět jen počet správných); úspěšnost se vede po strunách zvlášť pro oba směry, pokrok se ukládá v zařízení (klíč `kviz-struna`)
 - v menu a na obrazovce s výsledkem odkaz zpět na rozcestník, v menu číslo verze

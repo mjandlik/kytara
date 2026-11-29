@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#161618">
+<title>Urči strunu</title>
+<link rel="icon" href="icon-192.png">
+<style>
+  :root { --bg: #161618; --panel: #26262a; --line: #38383f; --text: #d8d8dc; --strong: #ececee; --mute: #8b8b90;
+    --purple: #a06ee0; --ok: #46b477; --bad: #e0574f; --bh: clamp(48px, 9vmin, 72px); }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); overflow: hidden; overscroll-behavior: none;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation;
+    -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  button { font: inherit; color: inherit; touch-action: manipulation; }
+  [hidden] { display: none !important; }
+  #app { position: fixed; inset: 0; display: flex; flex-direction: column; box-sizing: border-box;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+
+  #head { flex: none; height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 6px; }
+  #prog { flex: 1; text-align: center; font-size: 16px; font-weight: 600; color: var(--strong); white-space: nowrap; }
+  .ic { width: 44px; height: 40px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel);
+    display: flex; align-items: center; justify-content: center; padding: 0; }
+  .ic svg { width: 22px; height: 22px; }
+
+  #q { flex: none; padding: 6px 12px 2px; text-align: center; }
+  #q .qs { font-size: clamp(15px, 2.4vmin, 20px); line-height: 1.35; color: #a9a9af; }
+  #q .qb { display: flex; justify-content: center; margin: 3px 0; font-size: clamp(34px, 7vmin, 56px); font-weight: 700; line-height: 1.2; color: var(--strong); }
+  #q .chip { min-width: 1.5em; padding: 0 0.25em; border-radius: 12px; border: 2px solid var(--line); background: var(--panel); }
+  #q .chip.q { color: var(--mute); }
+  #q .chip.ok { background: var(--ok); border-color: var(--ok); color: #10241a; }
+  #q .chip.bad { background: var(--bad); border-color: var(--bad); color: #ffffff; }
+
+  #stage { flex: 1; min-height: 0; position: relative; }
+  #board { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+  #bar { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 6px 8px 10px; }
+  #msg { min-height: 1.4em; line-height: 1.4; text-align: center; font-size: clamp(14px, 2.3vmin, 19px); color: var(--mute); }
+  #msg .ok { color: var(--ok); font-weight: 600; }
+  #msg .bad { color: var(--bad); font-weight: 600; }
+  .ans { display: flex; gap: 8px; }
+  .ans button { flex: 1; min-width: 0; height: var(--bh); border-radius: 12px; border: 2px solid var(--line); background: var(--panel);
+    font-size: clamp(22px, 4.4vmin, 32px); font-weight: 700; color: var(--strong); padding: 0; }
+  .ans button.ok { background: var(--ok); border-color: var(--ok); color: #10241a; }
+  .ans button.bad { background: var(--bad); border-color: var(--bad); color: #ffffff; }
+  .ans button.dim { opacity: 0.4; }
+  .big { height: var(--bh); border-radius: 12px; border: 2px solid #d6d6d9; background: #d6d6d9; color: #161618;
+    font-size: clamp(17px, 3vmin, 22px); font-weight: 700; padding: 0 16px; }
+  #acts { display: flex; gap: 8px; }
+  #rev { flex: 1; min-width: 0; height: var(--bh); border-radius: 12px; border: 2px solid var(--line); background: var(--panel); color: var(--text);
+    font-size: clamp(14px, 2.5vmin, 19px); font-weight: 600; line-height: 1.15; padding: 0 8px; }
+  #rev:disabled { opacity: 0.4; }
+  button:active:not(:disabled) { transform: scale(0.97); }
+
+  @media (orientation: landscape) {
+    #bar { flex-direction: row; align-items: center; gap: 12px; }
+    .ans { order: 1; flex: none; }
+    .ans button { flex: none; width: clamp(52px, 8vw, 96px); }
+    #msg { order: 2; flex: 1; min-width: 0; }
+    #acts { order: 3; flex: 0 0 clamp(150px, 20vw, 240px); }
+    #q { padding: 2px 12px 0; }
+    #q .qs { display: inline; }
+    #q .qb { display: inline-flex; vertical-align: middle; margin: 0 10px; font-size: clamp(26px, 5.5vmin, 44px); }
+  }
+  @media (orientation: landscape) and (max-height: 480px) {
+    :root { --bh: 46px; }
+    #head { height: 38px; }
+    .ic { height: 34px; }
+    #bar { padding: 4px 8px 6px; gap: 8px; }
+    .ans { gap: 6px; }
+    .ans button { width: 44px; }
+  }
+
+  .scr { position: fixed; inset: 0; background: var(--bg); z-index: 5; display: none; overflow-y: auto; }
+  .scr.open { display: flex; }
+  .scr .box { margin: auto; width: 100%; max-width: 520px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px;
+    padding: calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom)); }
+  .scr h1 { margin: 0; font-size: 30px; font-weight: 700; color: var(--strong); }
+  .scr p { margin: 0; font-size: 16px; line-height: 1.5; color: #a9a9af; }
+  .scr p b { color: var(--strong); font-weight: 600; }
+  .scr h2 { margin: 8px 0 -6px; font-size: 19px; font-weight: 700; color: var(--strong); }
+  .seg { display: flex; gap: 8px; }
+  .seg button { flex: 1; min-width: 0; height: 52px; border-radius: 12px; border: 2px solid var(--line); background: var(--panel); color: var(--text);
+    font-size: 15px; font-weight: 600; line-height: 1.15; padding: 0 6px; }
+  .seg button.on { background: var(--purple); border-color: #ffffff; color: #ffffff; }
+  .tbl { display: grid; grid-template-columns: auto 1fr 1fr 1fr; gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .tbl.t3 { grid-template-columns: auto 1fr 1fr; }
+  .tbl div { background: #1d1d20; padding: 9px 10px; font-size: 16px; text-align: center; font-variant-numeric: tabular-nums; }
+  .tbl .h { font-size: 13px; color: var(--mute); }
+  .tbl .k { font-weight: 700; color: var(--strong); min-width: 28px; }
+  .row { display: flex; gap: 10px; }
+  .row > * { flex: 1; min-width: 0; }
+  .ghost { height: 46px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); font-size: 15px; color: var(--text);
+    display: flex; align-items: center; justify-content: center; text-align: center; line-height: 1.15; text-decoration: none; padding: 0 8px; }
+  .back { align-self: flex-start; height: 40px; padding: 0 14px; }
+  .score { font-size: 64px; font-weight: 700; color: var(--strong); line-height: 1; }
+  .score small { display: block; font-size: 16px; font-weight: 400; color: var(--mute); margin-top: 8px; }
+  .ver { font-size: 12px; color: #5c5c62; text-align: center; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="head">
+    <button id="bMenu" class="ic" type="button" aria-label="Menu">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7 H20 M4 12 H20 M4 17 H20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+    </button>
+    <div id="prog"></div>
+    <button id="bFs" class="ic" type="button" aria-label="Celá obrazovka"></button>
+  </div>
+  <div id="q"></div>
+  <div id="stage"><svg id="board" xmlns="http://www.w3.org/2000/svg"></svg></div>
+  <div id="bar">
+    <div id="msg" aria-live="polite"></div>
+    <div id="names" class="ans"></div>
+    <div id="acts">
+      <button id="rev" type="button">Ukázat odpověď</button>
+    </div>
+  </div>
+</div>
+
+<div id="menu" class="scr open">
+  <div class="box">
+    <a class="ghost back" href="hmatnik.html">← Kytara – hmatník</a>
+    <h1>Urči strunu</h1>
+    <p>Názvy šesti strun: <b>E A D G H e</b>. <b>E</b> je tlustá struna, <b>e</b> tenká. Na krku nejsou popisky strun, ukážou se až po odpovědi.</p>
+    <p>Krk je vodorovně: hlava vlevo, tlustá struna E dole, tenká e nahoře. Je vidět prvních pět pražců.</p>
+    <h2>Směr</h2>
+    <div id="dir" class="seg">
+      <button type="button" data-dir="A">Struna → název</button>
+      <button type="button" data-dir="B">Název → struna</button>
+      <button type="button" data-dir="mix">Mix</button>
+    </div>
+    <p id="dirInfo"></p>
+    <p>Odpověď se vyhodnotí <b>hned po ťuknutí</b> a další otázka přijde sama: po správné odpovědi za vteřinu, po chybě za dvě.</p>
+    <p>V kole je <b>12 otázek</b>, každá struna dvakrát. Struna určená špatně se v kole vrátí znovu. Když nevíš, dej Ukázat odpověď, počítá se to jako chyba.</p>
+    <button id="bStart" class="big" type="button">Start (12 otázek)</button>
+    <h2>Úspěšnost</h2>
+    <div id="stats" class="tbl t3"></div>
+    <div class="row">
+      <button id="bReset" class="ghost" type="button">Vymazat pokrok</button>
+    </div>
+    <div class="ver" id="ver"></div>
+  </div>
+</div>
+
+<div id="end" class="scr">
+  <div class="box">
+    <h1>Výsledek</h1>
+    <div class="score" id="endScore"></div>
+    <p id="endLines"></p>
+    <div id="endTbl" class="tbl"></div>
+    <p id="endWeak"></p>
+    <div class="row">
+      <button id="bAgain" class="big" type="button">Další kolo</button>
+      <button id="bToMenu" class="ghost" type="button" style="height:var(--bh)">Menu</button>
+    </div>
+    <div class="row">
+      <a class="ghost" href="hmatnik.html">← Kytara – hmatník</a>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+// Urči strunu – verze v02. Kvíz na názvy strun, dva směry:
+//   A = struna → název (struna je zvýrazněná, název se vybírá tlačítkem)
+//   B = název → struna (zadaný je název, ťukne se na strunu na krku)
+const VERSION = 'struna_v02';
+const LS = 'kviz-struna';
+const NAMES = ['E', 'A', 'D', 'G', 'H', 'e'];        // E = tlustá struna, e = tenká
+const GAUGE = [1.17, 0.91, 0.66, 0.43, 0.33, 0.25];  // tloušťky strun v mm
+const FRETS = 5;                                     // prvních pět pražců
+const INLAY = [3, 5];                                // značky na hmatníku
+const PER_STRING = 2;                                // každá struna je v kole dvakrát (v Mixu jednou v každém směru)
+const ROUND = NAMES.length * PER_STRING;
+const MAX_BACK = 2;                                  // kolikrát se může špatně určená struna v jednom kole vrátit
+const BACK_GAP = 2;                                  // vrací se nejdřív po dvou jiných otázkách (pokud ještě nějaké zbývají)
+const WAIT_OK = 1000, WAIT_BAD = 2000;               // pauza před další otázkou: po správné odpovědi, po chybě nebo ukázané odpovědi (ms)
+
+// ---------- uložený pokrok ----------
+const blank = () => ({ dir: 'A', A: NAMES.map(() => ({ n: 0, ok: 0 })), B: NAMES.map(() => ({ n: 0, ok: 0 })) });
+let store = blank();
+try {
+  const o = JSON.parse(localStorage.getItem(LS) || 'null');
+  if (o) {
+    ['A', 'B'].forEach(k => { if (Array.isArray(o[k])) NAMES.forEach((nm, i) => {
+      const t = o[k][i];
+      if (t) ['n', 'ok'].forEach(f => { if (Number.isInteger(t[f]) && t[f] >= 0) store[k][i][f] = t[f]; });
+    }); });
+    if (['A', 'B', 'mix'].includes(o.dir)) store.dir = o.dir;
+  }
+} catch (e) { /* nic */ }
+function save() { try { localStorage.setItem(LS, JSON.stringify(store)); } catch (e) { /* nic */ } }
+
+// ---------- stav ----------
+const $ = id => document.getElementById(id);
+const stage = $('stage'), board = $('board'), msg = $('msg'), rev = $('rev'), prog = $('prog'), qEl = $('q'), namesEl = $('names');
+let round = null;   // { mode:'A'|'B'|'mix', queue:[{s,kind,rep}], asked, right, first, per:[{n,ok}], byKind:{A:{n,ok},B:{n,ok}} }
+let card = null;    // { s, kind, rep, order, pick (struna nebo null), checked, revealed, ok }
+let geo = null;     // rozměry krku na obrazovce pro dotyk
+let timer = 0;      // čekání na další otázku po vyhodnocení
+
+const nameBtns = NAMES.map((nm, i) => {
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = nm;
+  b.setAttribute('aria-label', i === 0 ? 'E tlustá' : i === 5 ? 'e tenká' : nm);
+  b.addEventListener('click', () => {
+    if (!card || card.checked || card.kind !== 'A') return;
+    card.pick = i; check(false);                       // vyhodnotí se hned po ťuknutí
+  });
+  namesEl.appendChild(b); return b;
+});
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+// Náhodné pořadí tlačítek s názvy – nikdy ne po řadě (E A D G H e ani obráceně), aby pořadí nenapovídalo.
+function shuffledOrder() {
+  const base = NAMES.map((n, i) => i), fwd = base.join(''), bwd = base.slice().reverse().join('');
+  for (;;) { const a = shuffle(base), k = a.join(''); if (k !== fwd && k !== bwd) return a; }
+}
+// Otázky kola: každá struna dvakrát, v Mixu jednou v každém směru; stejná struna nejde dvakrát po sobě.
+function buildQueue(mode) {
+  const items = [];
+  NAMES.forEach((n, s) => { for (let k = 0; k < PER_STRING; k++) items.push({ s, kind: mode === 'mix' ? (k % 2 ? 'B' : 'A') : mode, rep: 0 }); });
+  let q = shuffle(items);
+  for (let t = 0; t < 200 && q.some((it, i) => i > 0 && q[i - 1].s === it.s); t++) q = shuffle(items);
+  return q;
+}
+
+function startRound(mode) {
+  round = { mode, queue: buildQueue(mode), asked: 0, right: 0, first: 0, per: NAMES.map(() => ({ n: 0, ok: 0 })), byKind: { A: { n: 0, ok: 0 }, B: { n: 0, ok: 0 } } };
+  clearTimeout(timer);
+  $('menu').classList.remove('open'); $('end').classList.remove('open');
+  nextCard();
+}
+function nextCard() {
+  const it = round.queue.shift();
+  card = { s: it.s, kind: it.kind, rep: it.rep, order: shuffledOrder(), pick: null, checked: false, revealed: false, ok: false };
+  card.order.forEach(i => namesEl.appendChild(nameBtns[i]));
+  refresh();
+}
+// reveal = true: jen ukázat správnou odpověď bez odpovídání; počítá se jako chyba.
+function check(reveal) {
+  if (reveal) { card.revealed = true; card.pick = null; }
+  card.ok = !reveal && card.pick === card.s;
+  card.checked = true;
+  round.asked++; round.right += card.ok ? 1 : 0;
+  if (card.rep === 0 && card.ok) round.first++;
+  const per = round.per[card.s]; per.n++; per.ok += card.ok ? 1 : 0;
+  const bk = round.byKind[card.kind]; bk.n++; bk.ok += card.ok ? 1 : 0;
+  const st = store[card.kind][card.s]; st.n++; st.ok += card.ok ? 1 : 0;
+  if (!card.ok && card.rep < MAX_BACK) {               // špatně určená struna se v kole vrátí (ve stejném směru)
+    const q = round.queue, lo = Math.min(BACK_GAP, q.length);
+    let at = lo + Math.floor(Math.random() * (q.length - lo + 1));
+    for (let t = 0; t < 20; t++) {                     // pokud to jde, ne hned vedle stejné struny
+      const clash = (q[at - 1] && q[at - 1].s === card.s) || (q[at] && q[at].s === card.s);
+      if (!clash) break;
+      at = lo + Math.floor(Math.random() * (q.length - lo + 1));
+    }
+    q.splice(at, 0, { s: card.s, kind: card.kind, rep: card.rep + 1 });
+  }
+  save(); refresh();
+  // další otázka (nebo výsledek) přijde sama, bez tlačítka
+  clearTimeout(timer);
+  timer = setTimeout(() => { if (!round.queue.length) showEnd(); else nextCard(); }, card.ok ? WAIT_OK : WAIT_BAD);
+}
+rev.addEventListener('click', () => { if (card && !card.checked) check(true); });
+
+// ---------- kreslení ----------
+const P = v => (Math.round(v * 10) / 10).toString();
+const GRAD = '<defs><linearGradient id="fg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#55595e"/><stop offset=".4" stop-color="#b4b8bd"/><stop offset=".65" stop-color="#eef0f2"/><stop offset="1" stop-color="#5d6166"/></linearGradient></defs>';
+
+// Stav struny i: 'ask' = zvýrazněná v zadání, 'ok' = správně označená,
+// 'show' = správná struna, která nebyla označená, 'bad' = označená omylem, '' = nic.
+function stateOf(i) {
+  if (card.kind === 'A') return i === card.s ? 'ask' : '';
+  if (!card.checked) return '';
+  if (i === card.s) return card.pick === i ? 'ok' : 'show';
+  return i === card.pick ? 'bad' : '';
+}
+const COL = { ask: '#a06ee0', ok: '#46b477', show: '#46b477', bad: '#e0574f' };
+
+// Krk je vodorovně: hlava vlevo, tlustá struna E dole, tenká e nahoře. Nultý pražec a prvních pět pražců.
+function draw() {
+  if (!card) return;
+  const w = stage.clientWidth, h = stage.clientHeight;
+  if (!w || !h) return;
+  const A = w, C = h;                                  // A = délka podél krku, C = šířka přes struny
+  const EDGE = Math.max(4, C * 0.012);
+  const neckW = (C - 2 * EDGE) * (h > w ? 0.6 : 1);    // na výšku je krk nižší (60 % místa), aby měl proporce kytary
+  const LBL = Math.max(24, Math.min(44, C * 0.06));    // kousek hlavy před nultým pražcem; po odpovědi tu jsou názvy strun
+  const sp = neckW / 6, PAD = (C - neckW) / 2;
+  const NUT = Math.max(7, Math.min(14, A * 0.014));
+  const a0 = LBL + 4, a1 = a0 + NUT, SL = 0.22;        // SL = kousek hmatníku za pátým pražcem
+  const cell = (A - a1) / (FRETS + SL);
+  const cS = i => PAD + sp * (i + 0.5);
+  const aW = k => a1 + k * cell;                       // k-tý pražec
+  const Y = c => C - c;
+  const rect = (x1, x2, c1, c2, attrs) => `<rect x="${P(x1)}" y="${P(Y(c2))}" width="${P(x2 - x1)}" height="${P(c2 - c1)}" ${attrs}/>`;
+  const line = (x1, c1, x2, c2, attrs) => `<line x1="${P(x1)}" y1="${P(Y(c1))}" x2="${P(x2)}" y2="${P(Y(c2))}" ${attrs}/>`;
+  const o = [GRAD];
+
+  // hlava (jen náznak), hmatník (eben), kresba dřeva, krémové lemování
+  o.push(rect(0, a0, PAD, PAD + neckW, 'fill="#121214"'));
+  o.push(rect(a0, A + 2, PAD, PAD + neckW, 'fill="#1e1915"'));
+  for (let k = 0; k < 16; k++) {
+    const c = PAD + neckW * (0.04 + 0.92 * ((k * 37 + 11) % 100) / 100);
+    o.push(line(a1, c, A + 2, c + ((k * 13) % 7 - 3) * Math.min(1, neckW / 300), `stroke="#2c241e" stroke-width="${(0.6 + (k * 37 % 10) / 8).toFixed(2)}" opacity="0.7"`));
+  }
+  o.push(line(a0, PAD, A + 2, PAD, 'stroke="#e3d8bd" stroke-width="2.5"'));
+  o.push(line(a0, PAD + neckW, A + 2, PAD + neckW, 'stroke="#e3d8bd" stroke-width="2.5"'));
+
+  // značky na hmatníku (3. a 5. pražec)
+  INLAY.forEach(n => {
+    const r = Math.min(sp * 0.2, cell * 0.2);
+    o.push(`<circle cx="${P((aW(n - 1) + aW(n)) / 2)}" cy="${P(Y(PAD + neckW / 2))}" r="${P(r)}" fill="#e8e3d6" opacity="0.88"/>`);
+  });
+
+  // pražce a nultý pražec
+  const fw = Math.max(4, Math.min(9, cell * 0.04));
+  for (let k = 1; k <= FRETS; k++) o.push(rect(aW(k) - fw / 2, aW(k) + fw / 2, PAD + 1.5, PAD + neckW - 1.5, 'rx="1.5" fill="url(#fg)"'));
+  o.push(rect(a0, a1, PAD - 1, PAD + neckW + 1, 'rx="1.5" fill="#e9e2cf"'));
+
+  // zvýraznění struny: barevný pás pod strunou
+  for (let i = 0; i < 6; i++) {
+    const st = stateOf(i); if (!st) continue;
+    const c = cS(i), hh = sp * 0.42;
+    if (st === 'show') o.push(rect(1.5, A - 1.5, c - hh, c + hh, `rx="${P(hh * 0.5)}" fill="${COL[st]}" fill-opacity="0.16" stroke="${COL[st]}" stroke-width="3" stroke-dasharray="14 9"`));
+    else o.push(rect(1.5, A - 1.5, c - hh, c + hh, `rx="${P(hh * 0.5)}" fill="${COL[st]}" fill-opacity="0.5" stroke="#ffffff" stroke-width="2.5"`));
+  }
+
+  // struny (E A D opředené, G H e hladké)
+  for (let i = 0; i < 6; i++) {
+    const g = Math.max(1.4, GAUGE[i] * sp / 9), c = cS(i);
+    o.push(line(0, c - g * 0.5, A + 2, c - g * 0.5, `stroke="#000" stroke-width="${P(g)}" opacity="0.45"`));
+    if (i < 3) {
+      o.push(line(0, c, A + 2, c, `stroke="#b9b3a6" stroke-width="${P(g)}"`));
+      o.push(line(0, c, A + 2, c, `stroke="#6f6a61" stroke-width="${P(g * 0.9)}" stroke-dasharray="${P(g * 0.22)} ${P(g * 0.3)}"`));
+    } else o.push(line(0, c, A + 2, c, `stroke="#dfe2e5" stroke-width="${P(g)}"`));
+  }
+
+  // značka výsledku na konci struny (jen směr název → struna)
+  const mr = Math.min(sp * 0.3, 22), mx = A - mr - 10;
+  for (let i = 0; i < 6; i++) {
+    const st = stateOf(i), y = Y(cS(i));
+    if (st === 'ok') o.push(`<circle cx="${P(mx)}" cy="${P(y)}" r="${P(mr)}" fill="#46b477" stroke="#ffffff" stroke-width="2.5"/><path d="M${P(mx - mr * 0.42)},${P(y + mr * 0.02)} L${P(mx - mr * 0.1)},${P(y + mr * 0.34)} L${P(mx + mr * 0.44)},${P(y - mr * 0.3)}" fill="none" stroke="#ffffff" stroke-width="${P(mr * 0.22)}" stroke-linecap="round" stroke-linejoin="round"/>`);
+    else if (st === 'bad') { const k = mr * 0.36; o.push(`<circle cx="${P(mx)}" cy="${P(y)}" r="${P(mr)}" fill="#e0574f" stroke="#ffffff" stroke-width="2.5"/><path d="M${P(mx - k)},${P(y - k)} L${P(mx + k)},${P(y + k)} M${P(mx + k)},${P(y - k)} L${P(mx - k)},${P(y + k)}" fill="none" stroke="#ffffff" stroke-width="${P(mr * 0.22)}" stroke-linecap="round"/>`); }
+  }
+
+  // názvy strun na straně hlavy – až po odpovědi
+  if (card.checked) {
+    const half = Math.min(sp * 0.4, LBL * 0.62), fs = Math.min(LBL * 0.56, half * 1.5);
+    for (let i = 0; i < 6; i++) {
+      const st = stateOf(i), fill = st ? COL[st] : '#26262a', stroke = st ? '#ffffff' : '#38383f';
+      o.push(rect(2, LBL - 2, cS(i) - half, cS(i) + half, `rx="${P(Math.min(LBL * 0.24, half * 0.6))}" fill="${fill}" stroke="${stroke}"`));
+      o.push(`<text x="${P(LBL / 2)}" y="${P(Y(cS(i)))}" font-size="${P(fs)}" font-weight="700" fill="#f0efe9" text-anchor="middle" dominant-baseline="central">${NAMES[i]}</text>`);
+    }
+  }
+
+  geo = { C, PAD, sp };
+  board.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  board.innerHTML = o.join('');
+}
+
+function refresh() {
+  if (!card) return;
+  const isA = card.kind === 'A', nm = NAMES[card.s];
+  prog.textContent = 'Správně ' + round.right;         // bez pořadí otázky
+  namesEl.hidden = !isA; rev.disabled = card.checked;   // tlačítko zůstává na místě, aby se krk po odpovědi nepohnul
+  if (isA) {
+    const chip = !card.checked ? '<span class="chip q">?</span>' : `<span class="chip ${card.ok ? 'ok' : card.revealed ? '' : 'bad'}">${nm}</span>`;
+    qEl.innerHTML = `<div class="qs">Jak se jmenuje zvýrazněná struna</div><div class="qb">${chip}</div>`;
+  } else qEl.innerHTML = `<div class="qs">Ťukni na strunu</div><div class="qb"><span class="chip">${nm}</span></div>`;
+  nameBtns.forEach((el, i) => {
+    el.className = '';
+    if (!card.checked) { /* nic */ }
+    else if (i === card.s) el.classList.add('ok');
+    else if (i === card.pick) el.classList.add('bad');
+    else el.classList.add('dim');
+    el.disabled = card.checked;
+    el.setAttribute('aria-pressed', card.pick === i);
+  });
+  if (!card.checked) msg.textContent = isA ? 'Vyber název struny' : 'Ťukni na strunu na krku';
+  else if (card.revealed) msg.innerHTML = isA ? `Správná odpověď: struna <span class="ok">${nm}</span>` : `Správná odpověď: struna <span class="ok">${nm}</span> je zelená čárkovaná`;
+  else if (card.ok) msg.innerHTML = '<span class="ok">Správně ✓</span>';
+  else msg.innerHTML = isA ? `<span class="bad">Špatně ✗</span> · je to struna ${nm}`
+    : `<span class="bad">Špatně ✗</span> · označil jsi ${NAMES[card.pick]}, struna ${nm} je zelená čárkovaná`;
+  draw();
+}
+
+// Dotyk (jen směr název → struna): reaguje celý pás struny po celé délce krku, ťuknutí mezi struny patří bližší struně.
+// Odpověď se vyhodnotí hned po ťuknutí.
+board.addEventListener('pointerdown', e => {
+  if (!card || card.kind !== 'B' || card.checked || !geo) return;
+  e.preventDefault();
+  const rc = board.getBoundingClientRect(), c = geo.C - (e.clientY - rc.top);
+  const i = Math.floor((c - geo.PAD) / geo.sp);
+  if (i < 0 || i > 5) return;
+  card.pick = i; check(false);
+});
+board.addEventListener('contextmenu', e => e.preventDefault());
+window.addEventListener('resize', draw);
+if (window.ResizeObserver) new ResizeObserver(draw).observe(stage);
+
+// ---------- menu a výsledek ----------
+const pct = (a, n) => n ? Math.round(100 * a / n) + ' %' : '–';
+const DIR_NAME = { A: 'Struna → název', B: 'Název → struna' };
+const DIR_INFO = {
+  A: 'Jedna <b>struna je zvýrazněná</b> a ty vybereš její <b>název</b>. Tlačítka s názvy se u každé otázky zamíchají.',
+  B: 'Otázka je <b>název</b> struny a ty na krku <b>ťukneš na strunu</b>. Reaguje celá struna po celé délce krku.',
+  mix: 'Oba směry se náhodně střídají, každá struna přijde jednou v každém směru.',
+};
+function showDir() {
+  document.querySelectorAll('#dir button').forEach(b => {
+    const on = b.dataset.dir === store.dir;
+    b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
+  });
+  $('dirInfo').innerHTML = DIR_INFO[store.dir];
+}
+function showMenu() {
+  clearTimeout(timer);
+  let h = `<div class="h">Struna</div><div class="h">${DIR_NAME.A}</div><div class="h">${DIR_NAME.B}</div>`;
+  const cell = t => t.n ? `${pct(t.ok, t.n)} (${t.n}×)` : '–';
+  for (let i = 5; i >= 0; i--) h += `<div class="k">${NAMES[i]}</div><div>${cell(store.A[i])}</div><div>${cell(store.B[i])}</div>`;   // shora dolů jako na krku: e nahoře, E dole
+  $('stats').innerHTML = h;
+  showDir();
+  resetArmed = false; $('bReset').textContent = 'Vymazat pokrok';
+  $('end').classList.remove('open'); $('menu').classList.add('open');
+}
+function showEnd() {
+  $('endScore').innerHTML = `${round.first} / ${ROUND}<small>otázek napoprvé správně</small>`;
+  const rep = round.asked - ROUND, ln = [];
+  ln.push(`Otázek celkem: <b>${round.asked}</b>` + (rep ? ` (z toho opakování <b>${rep}</b>)` : ''));
+  ln.push(`Správně: <b>${round.right} / ${round.asked}</b>`);
+  if (round.mode === 'mix') ['A', 'B'].forEach(k => ln.push(`${DIR_NAME[k]}: <b>${round.byKind[k].ok} / ${round.byKind[k].n}</b>`));
+  $('endLines').innerHTML = ln.join('<br>');
+  let h = '<div class="h">Struna</div><div class="h">Otázek</div><div class="h">Správně</div><div class="h">Úspěšnost</div>';
+  const weak = [];
+  for (let i = 5; i >= 0; i--) {
+    const p = round.per[i];
+    h += `<div class="k">${NAMES[i]}</div><div>${p.n}×</div><div>${p.ok}</div><div>${pct(p.ok, p.n)}</div>`;
+    if (p.ok < p.n) weak.unshift(NAMES[i]);
+  }
+  $('endTbl').innerHTML = h;
+  $('endWeak').innerHTML = weak.length ? `${weak.length === 1 ? 'Chyba u struny' : 'Chyba u strun'}: <b>${weak.join(', ')}</b>.` : 'Bez chyby.';
+  $('end').classList.add('open');
+}
+let resetArmed = false;
+$('bReset').addEventListener('click', () => {
+  if (!resetArmed) { resetArmed = true; $('bReset').textContent = 'Opravdu vymazat?'; return; }
+  const b = blank(); store.A = b.A; store.B = b.B;     // zvolený směr zůstává
+  save(); showMenu();
+});
+$('bStart').addEventListener('click', () => startRound(store.dir));
+$('bAgain').addEventListener('click', () => startRound(round ? round.mode : store.dir));
+document.querySelectorAll('#dir button').forEach(b => b.addEventListener('click', () => { store.dir = b.dataset.dir; save(); showDir(); }));
+$('bToMenu').addEventListener('click', showMenu);
+$('bMenu').addEventListener('click', showMenu);
+$('ver').textContent = VERSION;
+
+// ---------- celá obrazovka ----------
+const FS = {
+  in: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9 L4 4 L9 4 M20 9 L20 4 L15 4 M4 15 L4 20 L9 20 M20 15 L20 20 L15 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  out: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 L9 9 L4 9 M15 4 L15 9 L20 9 M9 20 L9 15 L4 15 M15 20 L15 15 L20 15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+};
+const bFs = $('bFs'), root = document.documentElement;
+function fsIcon() { bFs.innerHTML = document.fullscreenElement ? FS.out : FS.in; }
+if (root.requestFullscreen) {
+  bFs.addEventListener('click', () => {
+    const p = document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen();
+    if (p && p.catch) p.catch(() => {});
+  });
+  document.addEventListener('fullscreenchange', fsIcon);
+  fsIcon();
+} else bFs.style.visibility = 'hidden';
+
+showMenu();
+window.__kviz = { NAMES, get card() { return card; }, get round() { return round; }, get geo() { return geo; }, get store() { return store; } };
+</script>
+</body>
+</html>
