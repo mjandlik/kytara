@@ -125,6 +125,11 @@ Verze: `tony.html` je vždy aktuální, `tony_vNN.html` jsou uložené jednotliv
 - odpověď se vyhodnotí hned po ťuknutí (od v02 bez tlačítek Zkontrolovat a Další) a další otázka nebo výsledek přijde sám: po správné odpovědi za 1 s, po chybě a po Ukázat odpověď za 2 s
 - Ukázat odpověď odhalí řešení bez odpovídání a počítá se jako chyba
 - kolo má 12 otázek, každá struna dvakrát, stejná struna nejde dvakrát po sobě; struna určená špatně se v kole vrátí znovu (nejdřív po dvou jiných otázkách, nejvýš dvakrát)
+- od v04 se měří čas odpovědi (od zobrazení otázky do ťuknutí, jen u správných odpovědí; když stránka během otázky zmizí z obrazovky, čas se nepočítá)
+  - obvyklý čas se vede zvlášť pro každý směr: průměr z průměrných časů jednotlivých strun (klouzavý průměr, nová odpověď má váhu 0,3); hodnotí se až od 6 změřených odpovědí
+  - správná odpověď delší než 1,5× obvyklý čas je „pomalu": počítá se jako správná, ale struna se v kole vrátí stejně jako po chybě
+  - struna s průměrným časem nad 1,25× obvyklého času dostane v dalším kole otázku navíc (nejvýš 2 struny na směr); počet otázek je na tlačítku Start
+  - časy jsou v tabulce úspěšnosti (pomalé struny oranžově) a na obrazovce s výsledkem
 - otázky se nečíslují (je vidět jen počet správných); úspěšnost se vede po strunách zvlášť pro oba směry, pokrok se ukládá v zařízení (klíč `kviz-struna`)
 - v menu a na obrazovce s výsledkem odkaz zpět na rozcestník, v menu číslo verze
 - od v03 je popis na úvodní obrazovce menším písmem (13 px) a s menšími mezerami, aby bylo tlačítko Start na telefonu vidět bez posouvání
