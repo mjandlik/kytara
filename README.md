@@ -6,11 +6,12 @@ Stránky na GitHub Pages pro učení hmatníku kytary. Všechny jsou samostatné
 
 **Spuštění:** https://mjandlik.github.io/kytara/hmatnik.html
 
-- úvodní stránka, ze které se spouštějí čtyři aplikace, které patří k sobě:
+- úvodní stránka, ze které se spouští pět aplikací, které patří k sobě:
   - **Mapa boxů** – `mapa.html`
   - **Urči základní tóny boxu** – `boxy.html`
   - **Boxy a struny** – `boxy.html?app=struny`
   - **Najdi tón** – `tony.html`
+  - **Urči strunu** – `struna.html`
 - pod nimi malý odkaz **Trenažér – není finální** (`index.html`); trenažér mezi aplikace rozcestníku nepatří
 - z každé aplikace vede odkaz „← Kytara – hmatník" zpět: v kvízech nahoře na úvodní obrazovce a na obrazovce s výsledkem, v mapě pod tlačítkem Menu, v trenažéru v Nastavení
 - stejný vzhled jako úvodní obrazovky kvízů; telefon na výšku i tablet na šířku
@@ -109,3 +110,22 @@ Dřív „Tóny na hmatníku".
 - bez zvuku
 
 Verze: `tony.html` je vždy aktuální, `tony_vNN.html` jsou uložené jednotlivé verze.
+
+## Urči strunu
+
+**Spuštění:** https://mjandlik.github.io/kytara/struna.html
+
+- kvíz na názvy strun E A D G H e (E = tlustá, e = tenká); na krku nejsou popisky strun, ukážou se až po odpovědi
+- stejný pohled jako Urči základní tóny boxu: krk vodorovně, hlava vlevo, tlustá struna E dole; na výšku má krk 60 % dostupné výšky
+- na krku je nultý pražec a prvních pět pražců se značkami na 3. a 5. pražci, žádný box
+- na úvodní obrazovce přepínač **Směr** se třemi polohami, zvolený směr si stránka pamatuje
+  - Struna → název: jedna struna je zvýrazněná, název se vybere jedním ze šesti tlačítek; tlačítka se u každé otázky zamíchají (nikdy nejsou po řadě)
+  - Název → struna: zadaný je název a struna se označí ťuknutím na krku; reaguje celý pás struny, ťuknutí na jinou strunu označení přesune
+  - Mix: oba směry se střídají, každá struna přijde jednou v každém směru
+- odpověď se potvrzuje tlačítkem Zkontrolovat; Ukázat odpověď odhalí řešení bez odpovídání a počítá se jako chyba
+- kolo má 12 otázek, každá struna dvakrát, stejná struna nejde dvakrát po sobě; struna určená špatně se v kole vrátí znovu (nejdřív po dvou jiných otázkách, nejvýš dvakrát)
+- otázky se nečíslují (je vidět jen počet správných); úspěšnost se vede po strunách zvlášť pro oba směry, pokrok se ukládá v zařízení (klíč `kviz-struna`)
+- v menu a na obrazovce s výsledkem odkaz zpět na rozcestník, v menu číslo verze
+- bez zvuku
+
+Verze: `struna.html` je vždy aktuální, `struna_vNN.html` jsou uložené jednotlivé verze.
