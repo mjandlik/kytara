@@ -79,6 +79,10 @@
   .scr h1 { margin: 0; font-size: 30px; font-weight: 700; color: var(--strong); }
   .scr p { margin: 0; font-size: 16px; line-height: 1.5; color: #a9a9af; }
   .scr p b { color: var(--strong); font-weight: 600; }
+  #menu .box { gap: 10px; }                            /* úvodní obrazovka: popis menším písmem, aby byl Start vidět bez posouvání */
+  #menu p { font-size: 13px; line-height: 1.4; }
+  #menu h2 { margin: 4px 0 -2px; font-size: 17px; }
+  #menu .seg button { height: 46px; }
   .scr h2 { margin: 8px 0 -6px; font-size: 19px; font-weight: 700; color: var(--strong); }
   .seg { display: flex; gap: 8px; }
   .seg button { flex: 1; min-width: 0; height: 52px; border-radius: 12px; border: 2px solid var(--line); background: var(--panel); color: var(--text);
@@ -163,10 +167,10 @@
 
 <script>
 'use strict';
-// Urči strunu – verze v02. Kvíz na názvy strun, dva směry:
+// Urči strunu – verze v03. Kvíz na názvy strun, dva směry:
 //   A = struna → název (struna je zvýrazněná, název se vybírá tlačítkem)
 //   B = název → struna (zadaný je název, ťukne se na strunu na krku)
-const VERSION = 'struna_v02';
+const VERSION = 'struna_v03';
 const LS = 'kviz-struna';
 const NAMES = ['E', 'A', 'D', 'G', 'H', 'e'];        // E = tlustá struna, e = tenká
 const GAUGE = [1.17, 0.91, 0.66, 0.43, 0.33, 0.25];  // tloušťky strun v mm

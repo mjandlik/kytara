@@ -127,6 +127,7 @@ Verze: `tony.html` je vždy aktuální, `tony_vNN.html` jsou uložené jednotliv
 - kolo má 12 otázek, každá struna dvakrát, stejná struna nejde dvakrát po sobě; struna určená špatně se v kole vrátí znovu (nejdřív po dvou jiných otázkách, nejvýš dvakrát)
 - otázky se nečíslují (je vidět jen počet správných); úspěšnost se vede po strunách zvlášť pro oba směry, pokrok se ukládá v zařízení (klíč `kviz-struna`)
 - v menu a na obrazovce s výsledkem odkaz zpět na rozcestník, v menu číslo verze
+- od v03 je popis na úvodní obrazovce menším písmem (13 px) a s menšími mezerami, aby bylo tlačítko Start na telefonu vidět bez posouvání
 - bez zvuku
 
 Verze: `struna.html` je vždy aktuální, `struna_vNN.html` jsou uložené jednotlivé verze.
