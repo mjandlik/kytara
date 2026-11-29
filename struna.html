@@ -8,7 +8,7 @@
 <link rel="icon" href="icon-192.png">
 <style>
   :root { --bg: #161618; --panel: #26262a; --line: #38383f; --text: #d8d8dc; --strong: #ececee; --mute: #8b8b90;
-    --purple: #a06ee0; --ok: #46b477; --bad: #e0574f; --bh: clamp(48px, 9vmin, 72px); }
+    --purple: #a06ee0; --ok: #46b477; --bad: #e0574f; --slow: #e3a548; --bh: clamp(48px, 9vmin, 72px); }
   html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); overflow: hidden; overscroll-behavior: none;
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent;
     -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation;
@@ -93,6 +93,8 @@
   .tbl div { background: #1d1d20; padding: 9px 10px; font-size: 16px; text-align: center; font-variant-numeric: tabular-nums; }
   .tbl .h { font-size: 13px; color: var(--mute); }
   .tbl .k { font-weight: 700; color: var(--strong); min-width: 28px; }
+  .tbl small { display: block; font-size: 13px; color: var(--mute); margin-top: 2px; }
+  .tbl .slow, #msg .slow { color: var(--slow); font-weight: 600; }
   .row { display: flex; gap: 10px; }
   .row > * { flex: 1; min-width: 0; }
   .ghost { height: 46px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); font-size: 15px; color: var(--text);
@@ -138,6 +140,7 @@
     <p id="dirInfo"></p>
     <p>Odpověď se vyhodnotí <b>hned po ťuknutí</b> a další otázka přijde sama: po správné odpovědi za vteřinu, po chybě za dvě.</p>
     <p>V kole je <b>12 otázek</b>, každá struna dvakrát. Struna určená špatně se v kole vrátí znovu. Když nevíš, dej Ukázat odpověď, počítá se to jako chyba.</p>
+    <p><b>Měří se čas odpovědi.</b> Struna, u které přemýšlíš déle než obvykle, se v kole vrátí a příště dostane otázku navíc.</p>
     <button id="bStart" class="big" type="button">Start (12 otázek)</button>
     <h2>Úspěšnost</h2>
     <div id="stats" class="tbl t3"></div>
@@ -167,10 +170,10 @@
 
 <script>
 'use strict';
-// Urči strunu – verze v03. Kvíz na názvy strun, dva směry:
+// Urči strunu – verze v04. Kvíz na názvy strun, dva směry:
 //   A = struna → název (struna je zvýrazněná, název se vybírá tlačítkem)
 //   B = název → struna (zadaný je název, ťukne se na strunu na krku)
-const VERSION = 'struna_v03';
+const VERSION = 'struna_v04';
 const LS = 'kviz-struna';
 const NAMES = ['E', 'A', 'D', 'G', 'H', 'e'];        // E = tlustá struna, e = tenká
 const GAUGE = [1.17, 0.91, 0.66, 0.43, 0.33, 0.25];  // tloušťky strun v mm
@@ -180,28 +183,50 @@ const PER_STRING = 2;                                // každá struna je v kole
 const ROUND = NAMES.length * PER_STRING;
 const MAX_BACK = 2;                                  // kolikrát se může špatně určená struna v jednom kole vrátit
 const BACK_GAP = 2;                                  // vrací se nejdřív po dvou jiných otázkách (pokud ještě nějaké zbývají)
+const SLOW = 1.5;                                    // správná odpověď je pomalá, když trvá déle než 1,5× obvyklý čas; struna se pak v kole vrátí
+const HARD = 1.25;                                   // struna je pomalá, když je její průměrný čas nad 1,25× obvyklého času; do kola dostane otázku navíc
+const MAX_EXTRA = 2;                                 // nejvýš tolik otázek navíc v kole a směru
+const T_MIN = 6;                                     // čas se začne hodnotit, až je v daném směru změřeno aspoň tolik správných odpovědí
+const T_CAP = 10000;                                 // delší čas se do průměru počítá jako 10 s (ms)
+const T_MIX = 0.3;                                   // váha nové odpovědi v průměrném čase struny (klouzavý průměr)
 const WAIT_OK = 1000, WAIT_BAD = 2000;               // pauza před další otázkou: po správné odpovědi, po chybě nebo ukázané odpovědi (ms)
 
 // ---------- uložený pokrok ----------
-const blank = () => ({ dir: 'A', A: NAMES.map(() => ({ n: 0, ok: 0 })), B: NAMES.map(() => ({ n: 0, ok: 0 })) });
+// n = zkoušeno, ok = správně, t = průměrný čas správné odpovědi v ms (klouzavý), tn = počet změřených správných odpovědí
+const blank = () => ({ dir: 'A', A: NAMES.map(() => ({ n: 0, ok: 0, t: 0, tn: 0 })), B: NAMES.map(() => ({ n: 0, ok: 0, t: 0, tn: 0 })) });
 let store = blank();
 try {
   const o = JSON.parse(localStorage.getItem(LS) || 'null');
   if (o) {
     ['A', 'B'].forEach(k => { if (Array.isArray(o[k])) NAMES.forEach((nm, i) => {
       const t = o[k][i];
-      if (t) ['n', 'ok'].forEach(f => { if (Number.isInteger(t[f]) && t[f] >= 0) store[k][i][f] = t[f]; });
+      if (t) ['n', 'ok', 'tn'].forEach(f => { if (Number.isInteger(t[f]) && t[f] >= 0) store[k][i][f] = t[f]; });
+      if (t && Number.isFinite(t.t) && t.t > 0 && store[k][i].tn > 0) store[k][i].t = Math.min(T_CAP, t.t); else store[k][i].tn = 0;
     }); });
     if (['A', 'B', 'mix'].includes(o.dir)) store.dir = o.dir;
   }
 } catch (e) { /* nic */ }
 function save() { try { localStorage.setItem(LS, JSON.stringify(store)); } catch (e) { /* nic */ } }
 
+// ---------- čas odpovědi ----------
+// Obvyklý čas ve směru k = průměr z průměrných časů jednotlivých strun; 0, dokud není změřeno dost odpovědí.
+function refTime(k) {
+  const ts = store[k].filter(t => t.tn > 0);
+  if (!ts.length || ts.reduce((a, t) => a + t.tn, 0) < T_MIN) return 0;
+  return ts.reduce((a, t) => a + t.t, 0) / ts.length;
+}
+// Struny, u kterých odpověď ve směru k trvá déle než obvykle – od nejpomalejší.
+function hardStrings(k) {
+  const ref = refTime(k); if (!ref) return [];
+  return NAMES.map((n, i) => i).filter(i => store[k][i].tn > 0 && store[k][i].t > HARD * ref).sort((a, b) => store[k][b].t - store[k][a].t);
+}
+const sec = ms => (ms / 1000).toFixed(1).replace('.', ',') + ' s';
+
 // ---------- stav ----------
 const $ = id => document.getElementById(id);
 const stage = $('stage'), board = $('board'), msg = $('msg'), rev = $('rev'), prog = $('prog'), qEl = $('q'), namesEl = $('names');
-let round = null;   // { mode:'A'|'B'|'mix', queue:[{s,kind,rep}], asked, right, first, per:[{n,ok}], byKind:{A:{n,ok},B:{n,ok}} }
-let card = null;    // { s, kind, rep, order, pick (struna nebo null), checked, revealed, ok }
+let round = null;   // { mode:'A'|'B'|'mix', queue:[{s,kind,rep}], base, asked, right, first, slow, per:[{n,ok,ts,tc,slow}], byKind:{A:{n,ok},B:{n,ok}} }
+let card = null;    // { s, kind, rep, order, pick (struna nebo null), checked, revealed, ok, t0, away, t (ms nebo null), ref, slow }
 let geo = null;     // rozměry krku na obrazovce pro dotyk
 let timer = 0;      // čekání na další otázku po vyhodnocení
 
@@ -225,38 +250,59 @@ function shuffledOrder() {
   const base = NAMES.map((n, i) => i), fwd = base.join(''), bwd = base.slice().reverse().join('');
   for (;;) { const a = shuffle(base), k = a.join(''); if (k !== fwd && k !== bwd) return a; }
 }
+// Otázky navíc: struny, u kterých odpověď trvá déle než obvykle, dostanou v kole jednu otázku navíc (nejvýš MAX_EXTRA na směr).
+function extras(mode) {
+  const out = [];
+  (mode === 'mix' ? ['A', 'B'] : [mode]).forEach(kind => hardStrings(kind).slice(0, MAX_EXTRA).forEach(s => out.push({ s, kind })));
+  return out;
+}
 // Otázky kola: každá struna dvakrát, v Mixu jednou v každém směru; stejná struna nejde dvakrát po sobě.
 function buildQueue(mode) {
   const items = [];
   NAMES.forEach((n, s) => { for (let k = 0; k < PER_STRING; k++) items.push({ s, kind: mode === 'mix' ? (k % 2 ? 'B' : 'A') : mode, rep: 0 }); });
+  extras(mode).forEach(e => items.push({ s: e.s, kind: e.kind, rep: 0 }));
   let q = shuffle(items);
   for (let t = 0; t < 200 && q.some((it, i) => i > 0 && q[i - 1].s === it.s); t++) q = shuffle(items);
   return q;
 }
 
 function startRound(mode) {
-  round = { mode, queue: buildQueue(mode), asked: 0, right: 0, first: 0, per: NAMES.map(() => ({ n: 0, ok: 0 })), byKind: { A: { n: 0, ok: 0 }, B: { n: 0, ok: 0 } } };
+  const queue = buildQueue(mode);
+  round = { mode, queue, base: queue.length, asked: 0, right: 0, first: 0, slow: 0, per: NAMES.map(() => ({ n: 0, ok: 0, ts: 0, tc: 0, slow: 0 })), byKind: { A: { n: 0, ok: 0 }, B: { n: 0, ok: 0 } } };
   clearTimeout(timer);
   $('menu').classList.remove('open'); $('end').classList.remove('open');
   nextCard();
 }
 function nextCard() {
   const it = round.queue.shift();
-  card = { s: it.s, kind: it.kind, rep: it.rep, order: shuffledOrder(), pick: null, checked: false, revealed: false, ok: false };
+  card = { s: it.s, kind: it.kind, rep: it.rep, order: shuffledOrder(), pick: null, checked: false, revealed: false, ok: false, t0: 0, away: document.hidden, t: null, ref: 0, slow: false };
   card.order.forEach(i => namesEl.appendChild(nameBtns[i]));
   refresh();
+  card.t0 = performance.now();                         // čas běží od zobrazení otázky do ťuknutí
 }
+// Když stránka během otázky zmizí z obrazovky, čas téhle otázky se nepočítá.
+document.addEventListener('visibilitychange', () => { if (card && !card.checked && document.hidden) card.away = true; });
 // reveal = true: jen ukázat správnou odpověď bez odpovídání; počítá se jako chyba.
 function check(reveal) {
+  const took = performance.now() - card.t0;
   if (reveal) { card.revealed = true; card.pick = null; }
   card.ok = !reveal && card.pick === card.s;
   card.checked = true;
+  const st = store[card.kind][card.s], per = round.per[card.s];
+  if (card.ok && !card.away) {                         // čas se měří jen u správné odpovědi
+    card.t = took; card.ref = refTime(card.kind);      // obvyklý čas před touhle odpovědí
+    card.slow = card.ref > 0 && took > SLOW * card.ref;
+    const tc = Math.min(T_CAP, took);
+    st.t = st.tn ? st.t * (1 - T_MIX) + tc * T_MIX : tc; st.tn++;
+    per.ts += tc; per.tc++;
+    if (card.slow) { per.slow++; round.slow++; }
+  }
   round.asked++; round.right += card.ok ? 1 : 0;
   if (card.rep === 0 && card.ok) round.first++;
-  const per = round.per[card.s]; per.n++; per.ok += card.ok ? 1 : 0;
+  per.n++; per.ok += card.ok ? 1 : 0;
   const bk = round.byKind[card.kind]; bk.n++; bk.ok += card.ok ? 1 : 0;
-  const st = store[card.kind][card.s]; st.n++; st.ok += card.ok ? 1 : 0;
-  if (!card.ok && card.rep < MAX_BACK) {               // špatně určená struna se v kole vrátí (ve stejném směru)
+  st.n++; st.ok += card.ok ? 1 : 0;
+  if ((!card.ok || card.slow) && card.rep < MAX_BACK) {   // špatně nebo pomalu určená struna se v kole vrátí (ve stejném směru)
     const q = round.queue, lo = Math.min(BACK_GAP, q.length);
     let at = lo + Math.floor(Math.random() * (q.length - lo + 1));
     for (let t = 0; t < 20; t++) {                     // pokud to jde, ne hned vedle stejné struny
@@ -389,7 +435,8 @@ function refresh() {
   });
   if (!card.checked) msg.textContent = isA ? 'Vyber název struny' : 'Ťukni na strunu na krku';
   else if (card.revealed) msg.innerHTML = isA ? `Správná odpověď: struna <span class="ok">${nm}</span>` : `Správná odpověď: struna <span class="ok">${nm}</span> je zelená čárkovaná`;
-  else if (card.ok) msg.innerHTML = '<span class="ok">Správně ✓</span>';
+  else if (card.ok) msg.innerHTML = '<span class="ok">Správně ✓</span>' + (card.t === null ? ''
+    : card.slow ? ` · <span class="slow">pomalu ${sec(card.t)}</span> (obvykle ${sec(card.ref)})` + (card.rep < MAX_BACK ? ', vrátí se' : '') : ` · ${sec(card.t)}`);
   else msg.innerHTML = isA ? `<span class="bad">Špatně ✗</span> · je to struna ${nm}`
     : `<span class="bad">Špatně ✗</span> · označil jsi ${NAMES[card.pick]}, struna ${nm} je zelená čárkovaná`;
   draw();
@@ -423,33 +470,39 @@ function showDir() {
     b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
   });
   $('dirInfo').innerHTML = DIR_INFO[store.dir];
+  const ex = extras(store.dir).length;                 // otázky navíc pro pomalé struny
+  $('bStart').textContent = `Start (${ROUND + ex} otázek)`;
 }
 function showMenu() {
   clearTimeout(timer);
   let h = `<div class="h">Struna</div><div class="h">${DIR_NAME.A}</div><div class="h">${DIR_NAME.B}</div>`;
-  const cell = t => t.n ? `${pct(t.ok, t.n)} (${t.n}×)` : '–';
-  for (let i = 5; i >= 0; i--) h += `<div class="k">${NAMES[i]}</div><div>${cell(store.A[i])}</div><div>${cell(store.B[i])}</div>`;   // shora dolů jako na krku: e nahoře, E dole
+  const hard = { A: hardStrings('A'), B: hardStrings('B') };
+  const cell = (k, i) => { const t = store[k][i]; return t.n ? `${pct(t.ok, t.n)} (${t.n}×)` + (t.tn ? `<small${hard[k].includes(i) ? ' class="slow"' : ''}>${sec(t.t)}${hard[k].includes(i) ? ' · pomalá' : ''}</small>` : '') : '–'; };
+  for (let i = 5; i >= 0; i--) h += `<div class="k">${NAMES[i]}</div><div>${cell('A', i)}</div><div>${cell('B', i)}</div>`;   // shora dolů jako na krku: e nahoře, E dole
   $('stats').innerHTML = h;
   showDir();
   resetArmed = false; $('bReset').textContent = 'Vymazat pokrok';
   $('end').classList.remove('open'); $('menu').classList.add('open');
 }
 function showEnd() {
-  $('endScore').innerHTML = `${round.first} / ${ROUND}<small>otázek napoprvé správně</small>`;
-  const rep = round.asked - ROUND, ln = [];
+  $('endScore').innerHTML = `${round.first} / ${round.base}<small>otázek napoprvé správně</small>`;
+  const rep = round.asked - round.base, ln = [];
   ln.push(`Otázek celkem: <b>${round.asked}</b>` + (rep ? ` (z toho opakování <b>${rep}</b>)` : ''));
   ln.push(`Správně: <b>${round.right} / ${round.asked}</b>`);
+  if (round.slow) ln.push(`Správně, ale pomalu: <b>${round.slow}</b>`);
   if (round.mode === 'mix') ['A', 'B'].forEach(k => ln.push(`${DIR_NAME[k]}: <b>${round.byKind[k].ok} / ${round.byKind[k].n}</b>`));
   $('endLines').innerHTML = ln.join('<br>');
-  let h = '<div class="h">Struna</div><div class="h">Otázek</div><div class="h">Správně</div><div class="h">Úspěšnost</div>';
-  const weak = [];
+  let h = '<div class="h">Struna</div><div class="h">Otázek</div><div class="h">Správně</div><div class="h">Čas</div>';
+  const weak = [], slow = [];
   for (let i = 5; i >= 0; i--) {
     const p = round.per[i];
-    h += `<div class="k">${NAMES[i]}</div><div>${p.n}×</div><div>${p.ok}</div><div>${pct(p.ok, p.n)}</div>`;
+    h += `<div class="k">${NAMES[i]}</div><div>${p.n}×</div><div>${p.ok}</div><div${p.slow ? ' class="slow"' : ''}>${p.tc ? sec(p.ts / p.tc) : '–'}</div>`;
     if (p.ok < p.n) weak.unshift(NAMES[i]);
+    if (p.slow) slow.unshift(NAMES[i]);
   }
   $('endTbl').innerHTML = h;
-  $('endWeak').innerHTML = weak.length ? `${weak.length === 1 ? 'Chyba u struny' : 'Chyba u strun'}: <b>${weak.join(', ')}</b>.` : 'Bez chyby.';
+  $('endWeak').innerHTML = (weak.length ? `${weak.length === 1 ? 'Chyba u struny' : 'Chyba u strun'}: <b>${weak.join(', ')}</b>.` : 'Bez chyby.')
+    + (slow.length ? ` Pomalu: <b>${slow.join(', ')}</b>.` : '');
   $('end').classList.add('open');
 }
 let resetArmed = false;
@@ -482,7 +535,7 @@ if (root.requestFullscreen) {
 } else bFs.style.visibility = 'hidden';
 
 showMenu();
-window.__kviz = { NAMES, get card() { return card; }, get round() { return round; }, get geo() { return geo; }, get store() { return store; } };
+window.__kviz = { NAMES, refTime, hardStrings, extras, get card() { return card; }, get round() { return round; }, get geo() { return geo; }, get store() { return store; } };
 </script>
 </body>
 </html>
