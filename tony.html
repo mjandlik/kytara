@@ -27,6 +27,7 @@
   #ask { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; }
   #askLbl { font-size: 14px; color: var(--mute); }
   #tone { font-size: clamp(50px, 15vw, 80px); font-weight: 700; line-height: 1; color: var(--strong); }
+  #tone.long { font-size: clamp(40px, 12vw, 64px); }   /* třípísmenný název (Hes) */
   #msg { min-height: 4.2em; line-height: 1.4; font-size: 14px; color: var(--mute); }
   #msg .ok { color: var(--ok); font-weight: 600; }
   #msg .bad { color: var(--bad); font-weight: 600; }
@@ -123,10 +124,10 @@
 
 <script>
 'use strict';
-// Najdi tón (dřív Tóny na hmatníku) – verze v02
-const VERSION = 'tony_v02';
+// Najdi tón (dřív Tóny na hmatníku) – verze v03
+const VERSION = 'tony_v03';
 const LS = 'tony-hmatnik';
-const KEYS = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'B', 'H'];   // názvy tónů jako v mapě
+const KEYS = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Hes', 'H'];   // názvy tónů jako v mapě; Hes = B (anglicky Bb)
 const OPENS = [40, 45, 50, 55, 59, 64];              // E A D G H e (MIDI)
 const NAMES = ['E', 'A', 'D', 'G', 'H', 'e'];
 const GAUGE = [1.17, 0.91, 0.66, 0.43, 0.33, 0.25];  // tloušťky strun v mm
@@ -288,6 +289,7 @@ function refresh() {
   if (!card) return;
   prog.textContent = 'Správně ' + round.right;        // bez pořadí otázky
   toneEl.textContent = KEYS[card.pc];
+  toneEl.classList.toggle('long', KEYS[card.pc].length > 2);
   const marked = card.sel.filter(f => f).length;
   if (!card.checked) {
     rev.classList.remove('off');

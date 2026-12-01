@@ -47,9 +47,9 @@
 </div></div>
 <script>
 'use strict';
-// Mapa boxů (dřív Mapa pentatoniky) – verze v07
-const VERSION = 'mapa_v07';
-const KEYS = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'B', 'H'];
+// Mapa boxů (dřív Mapa pentatoniky) – verze v08
+const VERSION = 'mapa_v08';
+const KEYS = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Hes', 'H'];   // Hes = B (anglicky Bb)
 const OPENS = [40, 45, 50, 55, 59, 64];            // E A D G H e (MIDI)
 const FRETS = 24;
 const BOXES = [                                    // posun začátku boxu od základního tónu na struně E
@@ -268,7 +268,7 @@ function draw() {
       } else if (pc === state.key) {
         const rr = Math.max(8, Math.min(11, room * 0.45));
         el('circle', { cx: x, cy: y, r: rr, fill: '#F1EFE8' }, gN);
-        el('text', { x, y: y + rr * 0.42, 'text-anchor': 'middle', fill: '#2C2C2A', 'font-size': Math.max(11, rr * 1.15), 'font-weight': 600 }, gN, KEYS[state.key]);
+        el('text', { x, y: y + rr * (KEYS[state.key].length > 2 ? 0.32 : 0.42), 'text-anchor': 'middle', fill: '#2C2C2A', 'font-size': KEYS[state.key].length > 2 ? Math.max(8, rr * 0.85) : Math.max(11, rr * 1.15), 'font-weight': 600 }, gN, KEYS[state.key]);
       } else {
         el('circle', { cx: x, cy: y, r, fill: '#888780' }, gN);
       }

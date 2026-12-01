@@ -103,7 +103,7 @@ Dřív „Tóny na hmatníku".
 **Spuštění:** https://mjandlik.github.io/kytara/tony.html
 
 - kvíz na polohu tónů na krku: zadání je jeden tón, na krku se označí na všech šesti strunách (struna + pražec)
-- všech 12 tónů, názvy jako v mapě: C, C#, D, Eb, E, F, F#, G, Ab, A, B, H
+- všech 12 tónů, názvy jako v mapě: C, C#, D, Eb, E, F, F#, G, Ab, A, Hes, H (Hes = B, anglicky B♭)
 - krk je jedna oktáva: pražce 1–12, bez prázdných strun; v tomto rozsahu je každý tón na každé struně právě jednou
 - telefon na výšku: krk přes celou výšku, hlava nahoře, tělo dole, tlustá struna E vlevo; pražce se k tělu zužují jako na skutečném krku
 - značky na hmatníku (3, 5, 7, 9, 12) a čísla těchto pražců vlevo od krku, názvy strun u hlavy

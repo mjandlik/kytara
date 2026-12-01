@@ -55,7 +55,7 @@ select.sel{height:.78rem;flex:1 1 0;min-width:0;border-radius:.16rem;border:1px 
 <script>
 (() => {
 'use strict';
-const VERSION = 'v04';
+const VERSION = 'v05';
 const LS = 'kytara.state.v1';
 const TAB_W_MM = 236.9;                       // Galaxy Tab S11, šířka displeje na šířku
 const STD = [40, 45, 50, 55, 59, 64];         // E2 A2 D3 G3 H3 E4 (MIDI)
@@ -84,8 +84,8 @@ const BOX_COL = { E: '#c08a4a', D: '#6d93bf', C: '#8fae6a', A: '#b77fa0', G: '#9
 const STRIPE_COL = ['#9a5f55', '#9c8350', '#73885a', '#4f8a83', '#5f739a', '#8a6a94'];
 const GAUGE = [1.17, 0.91, 0.66, 0.43, 0.33, 0.25];
 const SHARP = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'H'];
-const FLAT = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'B', 'H'];
-const KEYS = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'B', 'H'];
+const FLAT = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Hes', 'H'];   // Hes = B (anglicky Bb)
+const KEYS = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Hes', 'H'];
 const SHARP_ROOTS = new Set([1, 6, 11]);      // C#, F#, H
 const INLAY = [3, 5, 7, 9, 12, 15, 17, 19, 21, 24];
 const PURPLE = '#a06ee0';
@@ -297,7 +297,8 @@ function render() {
     if (sx < 1 || sx > W - 1) continue;
     o.push(`<circle cx="${P(sx)}" cy="${P(sy)}" r="2.9" fill="${FILL[kind]}" stroke="${PURPLE}" stroke-width="0.55"/>`);
     if (S.names === 'all' || (S.names === 'root' && kind === 'root')) {
-      o.push(txtR(sx, sy, nameOf(tuning()[i] + f), 3.3, kind === 'root' ? '#161618' : '#f2f2f4', 700));
+      const nm = nameOf(tuning()[i] + f);
+      o.push(txtR(sx, sy, nm, nm.length > 2 ? 2.5 : 3.3, kind === 'root' ? '#161618' : '#f2f2f4', 700));
     }
   }
   // brnkací oblast
