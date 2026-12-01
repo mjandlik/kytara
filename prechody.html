@@ -129,8 +129,8 @@
 
 <script>
 'use strict';
-// Přechody mezi boxy – verze v02
-const VERSION = 'prechody_v02';
+// Přechody mezi boxy – verze v03
+const VERSION = 'prechody_v03';
 const LS = 'kviz-prechody';
 const OPENS = [40, 45, 50, 55, 59, 64];              // E A D G H e (MIDI)
 const NAMES = ['E', 'A', 'D', 'G', 'H', 'e'];        // E = tlustá struna, e = tenká
@@ -167,7 +167,23 @@ function buildTask(sh, a, b) {
     const cnt = s === a || s === b ? 3 : 2;
     for (let k = 0; k < cnt; k++) { if (k > 0) p = next(p); pts.push({ s, f: p - o - shift }); }
   });
-  return { sh, a, b, key: sh + ':' + a + ':' + b, pts, set: new Set(pts.map(d => d.s + ':' + d.f)),
+  const set = new Set(pts.map(d => d.s + ':' + d.f));
+  // Všechny tóny tří boxů: každý další box začíná na struně E o jeden tón stupnice výš.
+  // rest = tóny boxů, které neleží na rozkladu (po kontrole se ukážou šedě).
+  const all = new Set(), rest = [];
+  let start = first;
+  for (let k = 0; k < 3; k++) {
+    p = start;
+    OPENS.forEach((o, s) => {
+      for (let j = 0; j < 2; j++) {
+        if (s > 0 || j > 0) p = next(p);
+        const f = p - o - shift, id = s + ':' + f;
+        if (!all.has(id)) { all.add(id); if (!set.has(id)) rest.push({ s, f }); }
+      }
+    });
+    start = next(start);
+  }
+  return { sh, a, b, key: sh + ':' + a + ':' + b, pts, set, all, rest,
     boxes: [0, 1, 2].map(k => SHAPES[(sh + k) % 5].id) };
 }
 const taskName = t => `${SHAPES[t.sh].id} (${NAMES[t.a]}, ${NAMES[t.b]})`;
@@ -284,8 +300,13 @@ function draw() {
     } else o.push(`<line x1="${P(x)}" y1="${P(y1)}" x2="${P(x)}" y2="${P(bot)}" stroke="#dfe2e5" stroke-width="${P(g)}"/>`);
   }
 
-  // po kontrole: čára, kudy rozklad prochází (od tlusté E po tenkou e)
+  // po kontrole: šedě zbylé tóny všech tří boxů, přes ně čára, kudy rozklad prochází (od tlusté E po tenkou e)
   if (card.checked) {
+    card.t.rest.forEach(q => {
+      if (card.sel.has(q.s + ':' + q.f)) return;     // špatně označené místo dostane červenou značku
+      const r = Math.min(sp * 0.44, (fy(q.f) - fy(q.f - 1)) * 0.42) * 0.62;
+      o.push(`<circle cx="${P(sx(q.s))}" cy="${P(cy(q.f))}" r="${P(r)}" fill="#a3a3a8" stroke="#1e1915" stroke-width="1.5"/>`);
+    });
     const d = card.t.pts.map((q, k) => (k ? 'L' : 'M') + P(sx(q.s)) + ',' + P(cy(q.f))).join(' ');
     o.push(`<path d="${d}" fill="none" stroke="#46b477" stroke-width="${P(Math.max(3, sp * 0.12))}" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"/>`);
   }

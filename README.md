@@ -158,6 +158,7 @@ Verze: `struna.html` je vždy aktuální, `struna_vNN.html` jsou uložené jedno
 - od v02 jsou zadání (box a struny) a zpráva s výsledkem otočené o 90° po směru hodinových ručiček: stránka zůstává na výšku (otáčení obrazovky nemusí být zapnuté) a telefon se drží na šířku s hlavou krku vlevo a tlustou strunou E dole; stejně je otočená fajfka ve správně označených tónech; tlačítka, počítadlo, menu a výsledek kola zůstávají na výšku
 - dotyk: reaguje celé políčko struna × pražec; ťuknutí přidá značku, ťuknutí na značku ji zruší; na pořadí ťukání nezáleží a počet značek na struně není omezený
 - Zkontrolovat jde dát kdykoli (stačí jedna značka); po kontrole se ukáže celý rozklad se zelenou čárou, kudy prochází: správně označený tón zeleně, vynechaný zeleně čárkovaně, značka mimo rozklad červeně; pod zadáním se vypíšou tři boxy, kterými rozklad vede
+- od v03 se po kontrole (i po Ukázat odpověď) ukážou všechny tóny tří boxů, kterými rozklad vede: tóny mimo rozklad jako menší šedé tečky
 - tlačítko Ukázat odpověď odhalí rozklad bez odpovídání, počítá se jako chyba
 - kolo má 10 úloh: každý výchozí box dvakrát (nikdy dvakrát po sobě), u každé úlohy jiná dvojice strun; úloha vyřešená špatně se v kole vrátí znovu (nejdřív po dvou jiných úlohách, nejvýš dvakrát)
 - úlohy se nečíslují (je vidět jen počet správných); statistika po výchozích boxech, výsledek kola, pokrok se ukládá v zařízení (klíč `kviz-prechody`)
