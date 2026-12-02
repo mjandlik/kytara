@@ -7,11 +7,11 @@ Stránky na GitHub Pages pro učení hmatníku kytary. Všechny jsou samostatné
 **Spuštění:** https://mjandlik.github.io/kytara/hmatnik.html
 
 - úvodní stránka, ze které se spouští šest aplikací, které patří k sobě:
-  - **Mapa boxů** – `mapa.html`
-  - **Urči základní tóny boxu** – `boxy.html`
-  - **Boxy a struny** – `boxy.html?app=struny`
-  - **Najdi tón** – `tony.html`
   - **Urči strunu** – `struna.html`
+  - **Najdi tón** – `tony.html`
+  - **Mapa boxů** – `mapa.html`
+  - **Boxy a struny** – `boxy.html?app=struny`
+  - **Urči základní tóny boxu** – `boxy.html`
   - **Přechody mezi boxy** – `prechody.html`
 - pod nimi malý odkaz **Trenažér – není finální** (`index.html`); trenažér mezi aplikace rozcestníku nepatří
 - z každé aplikace vede odkaz „← Kytara – hmatník" zpět: v kvízech nahoře na úvodní obrazovce a na obrazovce s výsledkem, v mapě pod tlačítkem Menu, v trenažéru v Nastavení
