@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#161618">
+<title>Přechody mezi boxy</title>
+<link rel="icon" href="icon-192.png">
+<style>
+  :root { --bg: #161618; --panel: #26262a; --line: #38383f; --text: #d8d8dc; --strong: #ececee; --mute: #8b8b90;
+    --purple: #a06ee0; --ok: #46b477; --bad: #e0574f; --bh: clamp(48px, 9vmin, 72px); }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); overflow: hidden; overscroll-behavior: none;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation;
+    -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  button { font: inherit; color: inherit; touch-action: manipulation; }
+  /* zadání a tlačítka vlevo, krk vpravo přes celou výšku */
+  #app { position: fixed; inset: 0; display: flex; flex-direction: row; box-sizing: border-box; max-width: 560px; margin: 0 auto;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+
+  #side { flex: none; width: clamp(100px, 29vw, 160px); box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; padding: 6px 2px 8px 6px; }
+  #top { display: flex; gap: 4px; }
+  .ic { flex: 1; min-width: 0; height: 40px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel);
+    display: flex; align-items: center; justify-content: center; padding: 0; }
+  .ic svg { width: 22px; height: 22px; }
+  #prog { text-align: center; font-size: 15px; font-weight: 600; color: var(--strong); white-space: nowrap; }
+  /* Zadání a zpráva jsou otočené o 90° po směru hodinových ručiček: čtou se s telefonem drženým na šířku (hlava krku vlevo).
+     Řádek běží shora dolů, další řádky přibývají směrem doleva (při držení na šířku tedy pod sebou). */
+  #ask { flex: 1; min-height: 0; writing-mode: vertical-rl; text-orientation: sideways; display: flex; flex-direction: row;
+    align-items: center; justify-content: center; gap: 16px; text-align: center; overflow: hidden; }
+  .grp { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .lbl { font-size: 14px; color: var(--mute); line-height: 1.25; white-space: nowrap; }
+  #qBox, #qStr { font-size: clamp(40px, 13.5vw, 64px); font-weight: 700; line-height: 1; color: var(--strong); white-space: nowrap; }
+  #qStr i { font-style: normal; font-weight: 400; color: var(--mute); padding: 0.18em 0; }
+  #qStr.sm { font-size: clamp(26px, 8.5vw, 40px); }
+  #msg { inline-size: 150px; line-height: 1.4; font-size: 14px; color: var(--mute); }
+  #msg .ok { color: var(--ok); font-weight: 600; }
+  #msg .bad { color: var(--bad); font-weight: 600; }
+  #msg b { color: var(--strong); font-weight: 600; white-space: nowrap; }
+  #acts { display: flex; flex-direction: column; gap: 8px; }
+  #go, .big { height: var(--bh); border-radius: 12px; border: 2px solid #d6d6d9; background: #d6d6d9; color: #161618;
+    font-size: clamp(17px, 3vmin, 22px); font-weight: 700; padding: 0 16px; }
+  #go { height: calc(var(--bh) + 10px); font-size: clamp(13px, 3.7vw, 18px); padding: 0 2px; }
+  #go:disabled { background: var(--panel); border-color: var(--line); color: #6a6a70; }
+  #rev { height: var(--bh); border-radius: 12px; border: 2px solid var(--line); background: var(--panel); color: var(--text);
+    font-size: clamp(13px, 3.7vw, 17px); font-weight: 600; line-height: 1.15; padding: 0 4px; }
+  #rev.off, #go.off { visibility: hidden; }
+  button:active:not(:disabled) { transform: scale(0.97); }
+
+  #stage { flex: 1; min-width: 0; position: relative; }
+  #board { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+  .scr { position: fixed; inset: 0; background: var(--bg); z-index: 5; display: none; overflow-y: auto; }
+  .scr.open { display: flex; }
+  .scr .box { margin: auto; width: 100%; max-width: 520px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px;
+    padding: calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom)); }
+  .scr h1 { margin: 0; font-size: 30px; font-weight: 700; color: var(--strong); }
+  .scr h2 { margin: 8px 0 -6px; font-size: 19px; font-weight: 700; color: var(--strong); }
+  .scr p { margin: 0; font-size: 16px; line-height: 1.5; color: #a9a9af; }
+  .scr p b { color: var(--strong); font-weight: 600; }
+  #menu .box { gap: 10px; }                            /* úvodní obrazovka: popis menším písmem, aby byl Start vidět bez posouvání */
+  #menu p { font-size: 13px; line-height: 1.4; }
+  #menu h2 { margin: 2px 0 -4px; font-size: 15px; }
+  .seg { display: flex; gap: 8px; }
+  .seg button { flex: 1; min-width: 0; height: 42px; border-radius: 12px; border: 2px solid var(--line); background: var(--panel); color: var(--text);
+    font-size: 15px; font-weight: 600; line-height: 1.15; padding: 0 6px; }
+  .seg button.on, .keys button.on { background: var(--purple); border-color: #ffffff; color: #ffffff; }
+  .keys { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  .keys button { min-width: 0; height: 38px; border-radius: 10px; border: 2px solid var(--line); background: var(--panel); color: var(--text);
+    font-size: 15px; font-weight: 600; padding: 0; }
+  #keyWrap { display: flex; flex-direction: column; gap: 10px; }
+  #keyWrap[hidden] { display: none; }
+  .tbl { display: grid; grid-template-columns: auto 1fr 1fr 1fr; gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .tbl div { background: #1d1d20; padding: 6px 10px; font-size: 16px; text-align: center; font-variant-numeric: tabular-nums; }
+  .tbl .h { font-size: 13px; color: var(--mute); }
+  .tbl .k { font-weight: 700; color: var(--strong); min-width: 28px; }
+  .row { display: flex; gap: 10px; }
+  .row > * { flex: 1; min-width: 0; }
+  .ghost { height: 46px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); font-size: 15px; color: var(--text);
+    display: flex; align-items: center; justify-content: center; text-align: center; text-decoration: none; padding: 0 8px; }
+  .back { align-self: flex-start; height: 40px; padding: 0 14px; }
+  .score { font-size: 64px; font-weight: 700; color: var(--strong); line-height: 1; }
+  .score small { display: block; font-size: 16px; font-weight: 400; color: var(--mute); margin-top: 8px; }
+  .ver { font-size: 12px; color: #5c5c62; text-align: center; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="side">
+    <div id="top">
+      <button id="bMenu" class="ic" type="button" aria-label="Menu">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7 H20 M4 12 H20 M4 17 H20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      </button>
+      <button id="bFs" class="ic" type="button" aria-label="Celá obrazovka"></button>
+    </div>
+    <div id="prog"></div>
+    <div id="ask">
+      <div class="grp"><div class="lbl">Začni v boxu</div><div id="qBox"></div></div>
+      <div class="grp"><div class="lbl" id="qLbl"></div><div id="qStr"></div></div>
+      <div id="msg" aria-live="polite"></div>
+    </div>
+    <div id="acts">
+      <button id="rev" type="button">Ukázat odpověď</button>
+      <button id="go" type="button"></button>
+    </div>
+  </div>
+  <div id="stage"><svg id="board" xmlns="http://www.w3.org/2000/svg"></svg></div>
+</div>
+
+<div id="menu" class="scr open">
+  <div class="box">
+    <a class="ghost back" href="hmatnik.html">← Kytara – hmatník</a>
+    <h1>Přechody mezi boxy</h1>
+    <p id="info1"></p>
+    <p id="info2"></p>
+    <h2>Zadání</h2>
+    <div id="oMode" class="seg">
+      <button type="button" data-v="str">Struny přechodu</button>
+      <button type="button" data-v="free">Volně</button>
+    </div>
+    <h2>Značky</h2>
+    <div id="oMarks" class="seg">
+      <button type="button" data-v="all">Všechny</button>
+      <button type="button" data-v="two">2 prsty</button>
+    </div>
+    <h2>Zvuk</h2>
+    <div id="oSnd" class="seg">
+      <button type="button" data-v="off">Vypnutý</button>
+      <button type="button" data-v="on">Zapnutý</button>
+    </div>
+    <div id="keyWrap">
+      <h2>Tónina (jen pro zvuk)</h2>
+      <div id="oKey" class="keys"></div>
+    </div>
+    <button id="bStart" class="big" type="button"></button>
+    <h2>Úspěšnost</h2>
+    <div id="stats" class="tbl"></div>
+    <div class="row">
+      <button id="bReset" class="ghost" type="button">Vymazat pokrok</button>
+    </div>
+    <div class="ver" id="ver"></div>
+  </div>
+</div>
+
+<div id="end" class="scr">
+  <div class="box">
+    <h1>Výsledek</h1>
+    <div class="score" id="endScore"></div>
+    <p id="endLines"></p>
+    <div id="endTbl" class="tbl"></div>
+    <p id="endWeak"></p>
+    <div class="row">
+      <button id="bAgain" class="big" type="button">Další kolo</button>
+      <button id="bToMenu" class="ghost" type="button" style="height:var(--bh)">Menu</button>
+    </div>
+    <div class="row">
+      <a class="ghost" href="hmatnik.html">← Kytara – hmatník</a>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+// Přechody mezi boxy – verze v04
+const VERSION = 'prechody_v04';
+const LS = 'kviz-prechody';
+const KEYS = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Hes', 'H'];   // názvy tónů jako v mapě; Hes = B (anglicky Bb)
+const OPENS = [40, 45, 50, 55, 59, 64];              // E A D G H e (MIDI)
+const NAMES = ['E', 'A', 'D', 'G', 'H', 'e'];        // E = tlustá struna, e = tenká
+const GAUGE = [1.17, 0.91, 0.66, 0.43, 0.33, 0.25];  // tloušťky strun v mm
+const PENTA = [0, 3, 5, 7, 10];                      // mollová pentatonika
+// Tvary a jejich posun od základního tónu na struně E – stejné přiřazení jako v mapě a v kvízech na boxy.
+// Směrem k tělu jdou boxy za sebou v tomto pořadí: E → D → C → A → G → E …
+const SHAPES = [{ id: 'E', off: 0 }, { id: 'D', off: 3 }, { id: 'C', off: 5 }, { id: 'A', off: 7 }, { id: 'G', off: 10 }];
+const FRETS = 15;                                    // krk má 15 pražců, bez prázdných strun
+const TONES = 14;                                    // 6 strun po dvou tónech + dva přechody po jednom tónu navíc
+const ROUND = 10;                                    // úloh v kole se strunami přechodu: každý výchozí box dvakrát
+const ROUND_FREE = 5;                                // úloh v kole s volným přechodem: každý výchozí box jednou
+const MAX_BACK = 2;                                  // kolikrát se může špatně vyřešená úloha v jednom kole vrátit
+const BACK_GAP = 2;                                  // vrací se nejdřív po dvou jiných úlohách (pokud ještě nějaké zbývají)
+const TONE_LEN = 0.5;                                // délka přehraného tónu v sekundách
+const FLASH_MS = 700;                                // jak dlouho svítí červená značka po chybě v režimu 2 prsty
+
+// Všechny dvojice strun přechodu (a < b), i krajní struny E a e.
+const PAIRS = [];
+for (let a = 0; a < 6; a++) for (let b = a + 1; b < 6; b++) PAIRS.push([a, b]);
+
+// Poloha výchozího boxu sh na krku: box je posunutý tak, aby jeho nejnižší pražec byl první
+// (první tón na E je pak na 1. nebo 2. pražci). rootPc = základní tón, který tím na krku vyjde (0 = C).
+function layout(sh) {
+  const ROOT = 12, key = (OPENS[0] + ROOT) % 12;
+  const iv = p => ((p - key) % 12 + 12) % 12;
+  const next = p => { p++; while (!PENTA.includes(iv(p))) p++; return p; };
+  const first = OPENS[0] + ROOT + SHAPES[sh].off;
+  let p = first, lo = 99;                            // nejnižší pražec samotného výchozího boxu
+  OPENS.forEach((o, s) => { if (s > 0) p = next(p); lo = Math.min(lo, p - o); p = next(p); });
+  const shift = lo - 1;
+  return { iv, next, first, shift, rootPc: ((key - shift) % 12 + 12) % 12 };
+}
+
+// Úloha se strunami přechodu: výchozí box sh, přechody na strunách a < b.
+// Rozklad je 14 po sobě jdoucích tónů pentatoniky od prvního tónu výchozího boxu na struně E:
+// na každé struně dva, na struně přechodu tři (třetí je horní tón sousedního boxu směrem k tělu).
+function buildTask(sh, a, b) {
+  const { next, first, shift, rootPc } = layout(sh);
+  const pts = [];
+  let p = first;
+  OPENS.forEach((o, s) => {
+    if (s > 0) p = next(p);
+    const cnt = s === a || s === b ? 3 : 2;
+    for (let k = 0; k < cnt; k++) { if (k > 0) p = next(p); pts.push({ s, f: p - o - shift }); }
+  });
+  const set = new Set(pts.map(d => d.s + ':' + d.f));
+  // Všechny tóny tří boxů: každý další box začíná na struně E o jeden tón stupnice výš.
+  // rest = tóny boxů, které neleží na rozkladu (po kontrole se ukážou šedě).
+  const all = new Set(), rest = [];
+  let start = first;
+  for (let k = 0; k < 3; k++) {
+    p = start;
+    OPENS.forEach((o, s) => {
+      for (let j = 0; j < 2; j++) {
+        if (s > 0 || j > 0) p = next(p);
+        const f = p - o - shift, id = s + ':' + f;
+        if (!all.has(id)) { all.add(id); if (!set.has(id)) rest.push({ s, f }); }
+      }
+    });
+    start = next(start);
+  }
+  return { sh, a, b, free: false, key: sh + ':' + a + ':' + b, pts, set, all, rest, rootPc,
+    boxes: [0, 1, 2].map(k => SHAPES[(sh + k) % 5].id) };
+}
+
+// Úloha s volným přechodem: zadaný je jen výchozí box (od 1. pražce), správně je každý tón pentatoniky
+// kdekoli na krku v pražcích 1–15, v libovolném pořadí a počtu.
+function buildFree(sh) {
+  const { iv, shift, rootPc } = layout(sh);
+  const penta = new Set(), cells = [];
+  OPENS.forEach((o, s) => {
+    for (let f = 1; f <= FRETS; f++) if (PENTA.includes(iv(o + f + shift))) { penta.add(s + ':' + f); cells.push({ s, f }); }
+  });
+  return { sh, free: true, key: sh + ':free', penta, cells, rootPc };
+}
+const taskName = t => t.free ? `${SHAPES[t.sh].id} (volně)` : `${SHAPES[t.sh].id} (${NAMES[t.a]}, ${NAMES[t.b]})`;
+
+// ---------- uložený pokrok a volby ----------
+// st: n = zkoušeno, ok = celé správně, hit = správných tónů, tot = z kolika (14 na úlohu, v ostatních režimech podle počtu ťuknutí)
+// opt: mode = 'str' (struny přechodu) / 'free' (volně); marks = 'all' (všechny značky) / 'two' (2 prsty, hodnotí se hned);
+//      snd = přehrávat tón; key = tónina pro zvuk (0 = C)
+const blank = () => ({ st: SHAPES.map(() => ({ n: 0, ok: 0, hit: 0, tot: 0 })), opt: { mode: 'str', marks: 'all', snd: false, key: 9 } });
+let store = blank();
+try {
+  const o = JSON.parse(localStorage.getItem(LS) || 'null');
+  if (o && Array.isArray(o.st)) SHAPES.forEach((s, i) => {
+    const t = o.st[i];
+    if (!t) return;
+    ['n', 'ok', 'hit', 'tot'].forEach(f => { if (Number.isInteger(t[f]) && t[f] >= 0) store.st[i][f] = t[f]; });
+    if (!Number.isInteger(t.tot)) store.st[i].tot = TONES * store.st[i].n;   // pokrok z verzí do v03
+  });
+  if (o && o.opt) {
+    if (o.opt.mode === 'free') store.opt.mode = 'free';
+    if (o.opt.marks === 'two') store.opt.marks = 'two';
+    store.opt.snd = o.opt.snd === true;
+    if (Number.isInteger(o.opt.key) && o.opt.key >= 0 && o.opt.key < 12) store.opt.key = o.opt.key;
+  }
+} catch (e) { /* nic */ }
+function save() { try { localStorage.setItem(LS, JSON.stringify(store)); } catch (e) { /* nic */ } }
+
+// ---------- zvuk (Karplus–Strong jako v trenažéru, tón zkrácený na půl vteřiny) ----------
+let ac = null, master = null;
+const playLog = [];
+function ensureAudio() {
+  if (!ac) {
+    const C = window.AudioContext || window.webkitAudioContext;
+    if (!C) return;
+    ac = new C({ latencyHint: 'interactive' });
+    const comp = ac.createDynamicsCompressor();
+    comp.threshold.value = -12; comp.ratio.value = 4; comp.attack.value = 0.002; comp.release.value = 0.15;
+    master = ac.createGain(); master.gain.value = 0.9;
+    master.connect(comp); comp.connect(ac.destination);
+  }
+  if (ac.state !== 'running') ac.resume().catch(() => {});
+}
+function playMidi(m) {
+  playLog.push(m); if (playLog.length > 40) playLog.shift();
+  ensureAudio();
+  if (!ac) return;
+  const t = ac.currentTime + 0.004, freq = 440 * Math.pow(2, (m - 69) / 12), sr = ac.sampleRate;
+  const N = Math.max(2, Math.floor(sr / freq - 0.5)), f0 = sr / (N + 0.5);
+  const dec = Math.max(1.1, Math.min(3.4, 0.8 + 170 / freq));   // přirozené doznívání struny
+  const len = Math.floor(sr * TONE_LEN);
+  const buf = ac.createBuffer(1, len, sr), y = buf.getChannelData(0);
+  const vel = 0.8, bright = 0.22 + 0.6 * vel;
+  let lp = 0, mean = 0, pk = 0;
+  for (let n = 0; n < N; n++) { lp += bright * ((Math.random() * 2 - 1) - lp); y[n] = lp; mean += lp; }
+  mean /= N;
+  for (let n = 0; n < N; n++) { y[n] -= mean; pk = Math.max(pk, Math.abs(y[n])); }
+  for (let n = 0; n < N; n++) y[n] /= (pk || 1);
+  const M = Math.max(1, Math.round(N * 0.13));
+  for (let n = N - 1; n >= M; n--) y[n] -= 0.55 * y[n - M];
+  const rho = Math.pow(0.001, 1 / (sr * dec));
+  y[N] = rho * y[0];
+  for (let n = N + 1; n < len; n++) y[n] = rho * 0.5 * (y[n - N] + y[n - N - 1]);
+  const src = ac.createBufferSource(); src.buffer = buf; src.playbackRate.value = freq / f0;
+  const lpf = ac.createBiquadFilter(); lpf.type = 'lowpass'; lpf.frequency.value = 1600 + 5600 * vel; lpf.Q.value = 0.5;
+  const g = ac.createGain(), amp = 0.45 * vel;
+  g.gain.setValueAtTime(amp, t); g.gain.setValueAtTime(amp, t + TONE_LEN - 0.12); g.gain.linearRampToValueAtTime(0, t + TONE_LEN);
+  src.connect(lpf); lpf.connect(g); g.connect(master);
+  src.start(t); src.stop(t + TONE_LEN + 0.02);
+}
+// Tón políčka (struna i, pražec n) posunutý tak, aby základní tón boxů zněl ve zvolené tónině.
+// Posun je vždy nejkratší možný (o 6 půltónů dolů až 5 nahoru); poloha boxů na krku se nemění.
+const keyShift = t => ((store.opt.key - t.rootPc + 18) % 12) - 6;
+function tone(i, n) { if (store.opt.snd && card) playMidi(OPENS[i] + n + keyShift(card.t)); }
+
+// ---------- stav ----------
+const $ = id => document.getElementById(id);
+const stage = $('stage'), board = $('board'), msg = $('msg'), go = $('go'), rev = $('rev'), prog = $('prog');
+let round = null;   // { free, rt, queue:[úlohy], tasks:[úlohy kola], asked, right, first:{key:bool}, back:{key:n}, per:[{n,ok}] }
+// card: t = úloha; checked, revealed, ok, hits, extra = výsledek
+//   všechny značky: sel = Set('struna:pražec')
+//   2 prsty (round.rt): found = Set správně zahraných míst, good = počet správných ťuknutí, last = poslední dvě správná místa,
+//                       errs = Set chybných míst, nerr = počet chyb, flash = [{ k, until }] právě svítící červené značky
+let card = null;
+let geo = null;     // rozměry krku na obrazovce pro dotyk
+
+function shuffled(a) {
+  a = a.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+// Kolo se strunami přechodu: každý výchozí box dvakrát (nikdy dvakrát po sobě), u každé úlohy jiná dvojice strun.
+// Kolo s volným přechodem: každý výchozí box jednou.
+function makeQueue(free) {
+  if (free) return shuffled([0, 1, 2, 3, 4]).map(buildFree);
+  let ids;
+  do ids = shuffled([0, 1, 2, 3, 4, 0, 1, 2, 3, 4]); while (ids.some((v, i) => i > 0 && v === ids[i - 1]));
+  const pairs = shuffled(PAIRS);
+  return ids.map((sh, i) => buildTask(sh, pairs[i][0], pairs[i][1]));
+}
+function startRound() {
+  const free = store.opt.mode === 'free', q = makeQueue(free);
+  round = { free, rt: store.opt.marks === 'two', queue: q, tasks: q.slice(), asked: 0, right: 0, first: {}, back: {}, per: SHAPES.map(() => ({ n: 0, ok: 0 })) };
+  if (store.opt.snd) ensureAudio();
+  $('menu').classList.remove('open'); $('end').classList.remove('open');
+  nextCard();
+}
+function nextCard() {
+  card = { t: round.queue.shift(), sel: new Set(), checked: false, revealed: false, ok: false, hits: 0, extra: 0,
+    found: new Set(), good: 0, last: [], errs: new Set(), nerr: 0, flash: [] };
+  refresh();
+}
+// Vyhodnocení úlohy. reveal = true: jen ukázat správnou odpověď bez odpovídání; počítá se jako chyba.
+function check(reveal) {
+  const t = card.t, right = t.free ? t.penta : t.set;
+  let hit, tot;
+  if (reveal) {
+    card.revealed = true; card.sel = new Set(); card.flash = [];
+    hit = 0; tot = t.free ? 1 : TONES; card.ok = false;
+  } else if (round.rt) {                             // 2 prsty: hodnotilo se průběžně
+    hit = t.free ? card.good : card.found.size; tot = hit + card.nerr;
+    card.extra = card.nerr; card.ok = card.nerr === 0 && hit > 0;
+  } else {                                           // všechny značky: hodnotí se teď
+    hit = [...card.sel].filter(k => right.has(k)).length;
+    card.extra = card.sel.size - hit;
+    tot = t.free ? card.sel.size : TONES;
+    card.ok = card.extra === 0 && (t.free ? hit > 0 : hit === TONES);
+  }
+  card.hits = hit; card.checked = true;
+  round.asked++; round.right += card.ok ? 1 : 0;
+  if (!(t.key in round.first)) round.first[t.key] = card.ok;
+  const per = round.per[t.sh];
+  per.n++; per.ok += card.ok ? 1 : 0;
+  const st = store.st[t.sh];
+  st.n++; st.ok += card.ok ? 1 : 0; st.hit += hit; st.tot += tot;
+  if (!card.ok && (round.back[t.key] || 0) < MAX_BACK) {   // špatně vyřešená úloha se v kole vrátí
+    round.back[t.key] = (round.back[t.key] || 0) + 1;
+    const q = round.queue, lo = Math.min(BACK_GAP, q.length);
+    q.splice(lo + Math.floor(Math.random() * (q.length - lo + 1)), 0, t);
+  }
+  save(); refresh();
+}
+
+go.addEventListener('click', () => {
+  if (!card) return;
+  if (card.checked) { if (!round.queue.length) showEnd(); else nextCard(); return; }
+  if (round.rt) { if (round.free && card.good + card.nerr) check(false); }
+  else if (card.sel.size) check(false);
+});
+rev.addEventListener('click', () => { if (card && !card.checked) check(true); });
+
+// ---------- kreslení ----------
+const P = v => (Math.round(v * 10) / 10).toString();
+
+function draw() {
+  if (!card) return;
+  const w = stage.clientWidth, h = stage.clientHeight;
+  if (!w || !h) return;
+  const LM = 8, RM = 6;
+  const neckW = Math.min(w - LM - RM, h * 0.36), sp = neckW / 6;
+  const x0 = w - RM - neckW, x1 = x0 + neckW;
+  const top = 12, bot = h - 4, TAIL = 6;             // top = nultý pražec; za 15. pražcem ještě kousek hmatníku
+  const L = (bot - TAIL - top) / (1 - Math.pow(2, -FRETS / 12));
+  const fy = n => top + L * (1 - Math.pow(2, -n / 12));   // skutečné rozestupy pražců: k tělu se zužují
+  const cy = n => (fy(n - 1) + fy(n)) / 2;
+  const sx = i => x0 + sp * (i + 0.5);               // tlustá struna E vlevo, tenká e vpravo
+  const o = [];
+  o.push(`<defs><linearGradient id="fg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#55595e"/><stop offset=".4" stop-color="#b4b8bd"/><stop offset=".65" stop-color="#eef0f2"/><stop offset="1" stop-color="#5d6166"/></linearGradient></defs>`);
+
+  // hmatník (eben), kresba dřeva, krémové lemování; bez orientačních teček, čísel pražců a názvů strun
+  o.push(`<rect x="${P(x0)}" y="${P(top)}" width="${P(neckW)}" height="${P(bot - top)}" fill="#1e1915"/>`);
+  for (let k = 0; k < 16; k++) {
+    const x = x0 + neckW * (0.04 + 0.92 * ((k * 37 + 11) % 100) / 100);
+    o.push(`<line x1="${P(x)}" y1="${P(top)}" x2="${P(x + ((k * 13) % 7 - 3))}" y2="${P(bot)}" stroke="#2c241e" stroke-width="${(0.6 + (k * 37 % 10) / 8).toFixed(2)}" opacity="0.7"/>`);
+  }
+  o.push(`<line x1="${P(x0)}" y1="${P(top)}" x2="${P(x0)}" y2="${P(bot)}" stroke="#e3d8bd" stroke-width="2.5"/>`);
+  o.push(`<line x1="${P(x1)}" y1="${P(top)}" x2="${P(x1)}" y2="${P(bot)}" stroke="#e3d8bd" stroke-width="2.5"/>`);
+
+  // pražce a nultý pražec
+  const fw = Math.max(3, Math.min(6, sp * 0.1));
+  for (let n = 1; n <= FRETS; n++) o.push(`<rect x="${P(x0 + 1.5)}" y="${P(fy(n) - fw / 2)}" width="${P(neckW - 3)}" height="${P(fw)}" rx="1.5" fill="url(#fg)"/>`);
+  o.push(`<rect x="${P(x0 - 1)}" y="${P(top - 6)}" width="${P(neckW + 2)}" height="7" rx="1.5" fill="#e9e2cf"/>`);
+
+  // struny (E A D opředené, G H e hladké)
+  for (let i = 0; i < 6; i++) {
+    const g = Math.max(1.4, GAUGE[i] * sp / 9), x = sx(i), y1 = 0;
+    o.push(`<line x1="${P(x + g * 0.5)}" y1="${P(top)}" x2="${P(x + g * 0.5)}" y2="${P(bot)}" stroke="#000" stroke-width="${P(g)}" opacity="0.45"/>`);
+    if (i < 3) {
+      o.push(`<line x1="${P(x)}" y1="${P(y1)}" x2="${P(x)}" y2="${P(bot)}" stroke="#b9b3a6" stroke-width="${P(g)}"/>`);
+      o.push(`<line x1="${P(x)}" y1="${P(y1)}" x2="${P(x)}" y2="${P(bot)}" stroke="#6f6a61" stroke-width="${P(g * 0.9)}" stroke-dasharray="${P(g * 0.22)} ${P(g * 0.3)}"/>`);
+    } else o.push(`<line x1="${P(x)}" y1="${P(y1)}" x2="${P(x)}" y2="${P(bot)}" stroke="#dfe2e5" stroke-width="${P(g)}"/>`);
+  }
+
+  // značky
+  const rad = n => Math.min(sp * 0.44, (fy(n) - fy(n - 1)) * 0.42);
+  const dot = (i, n, kind) => {
+    const x = sx(i), y = cy(n), r = rad(n);
+    const ring = `stroke="#ffffff" stroke-width="${P(Math.max(2.5, r * 0.14))}"`;
+    if (kind === 'grey') o.push(`<circle cx="${P(x)}" cy="${P(y)}" r="${P(r * 0.62)}" fill="#a3a3a8" stroke="#1e1915" stroke-width="1.5"/>`);
+    else if (kind === 'sel') o.push(`<circle cx="${P(x)}" cy="${P(y)}" r="${P(r)}" fill="#a06ee0" ${ring}/><circle cx="${P(x)}" cy="${P(y)}" r="${P(r * 0.3)}" fill="#ffffff"/>`);
+    else if (kind === 'show') o.push(`<circle cx="${P(x)}" cy="${P(y)}" r="${P(r)}" fill="#46b477" ${ring}/><circle cx="${P(x)}" cy="${P(y)}" r="${P(r * 0.3)}" fill="#ffffff"/>`);
+    // fajfka je otočená stejně jako zadání, aby byla při držení na šířku rovně
+    else if (kind === 'ok') o.push(`<circle cx="${P(x)}" cy="${P(y)}" r="${P(r)}" fill="#46b477" ${ring}/><path transform="rotate(90 ${P(x)} ${P(y)})" d="M${P(x - r * 0.42)},${P(y + r * 0.02)} L${P(x - r * 0.1)},${P(y + r * 0.34)} L${P(x + r * 0.44)},${P(y - r * 0.3)}" fill="none" stroke="#ffffff" stroke-width="${P(r * 0.2)}" stroke-linecap="round" stroke-linejoin="round"/>`);
+    else if (kind === 'miss') {                      // správné místo, které zůstalo neoznačené
+      const sw = Math.max(3, r * 0.2);
+      o.push(`<circle cx="${P(x)}" cy="${P(y)}" r="${P(r - sw / 2)}" fill="#1e1915" stroke="#46b477" stroke-width="${P(sw)}" stroke-dasharray="${P(r * 0.5)} ${P(r * 0.28)}"/><circle cx="${P(x)}" cy="${P(y)}" r="${P(r * 0.26)}" fill="#46b477"/>`);
+    } else {                                         // označeno špatně
+      const k = r * 0.36;
+      o.push(`<circle cx="${P(x)}" cy="${P(y)}" r="${P(r)}" fill="#e0574f" ${ring}/><path d="M${P(x - k)},${P(y - k)} L${P(x + k)},${P(y + k)} M${P(x + k)},${P(y - k)} L${P(x - k)},${P(y + k)}" fill="none" stroke="#ffffff" stroke-width="${P(r * 0.2)}" stroke-linecap="round"/>`);
+    }
+  };
+  const at = (k, kind) => { const [i, n] = k.split(':').map(Number); dot(i, n, kind); };
+  const t = card.t, rt = round.rt;
+  const mine = rt ? card.found : card.sel;           // co hráč označil nebo správně zahrál
+  const wrong = rt ? [...card.errs] : [...card.sel].filter(k => !(t.free ? t.penta : t.set).has(k));
+  if (!card.checked) {
+    if (!rt) card.sel.forEach(k => at(k, 'sel'));
+    else {                                           // 2 prsty: jen poslední dvě správná místa a právě svítící chyby
+      new Set(card.last).forEach(k => at(k, 'sel'));
+      card.flash.forEach(f => at(f.k, 'bad'));
+    }
+  } else if (t.free) {
+    // volně: celá pentatonika na krku šedě, zahrané tóny zeleně, chyby červeně
+    t.cells.forEach(q => { const k = q.s + ':' + q.f; dot(q.s, q.f, card.revealed ? 'show' : mine.has(k) ? 'ok' : 'grey'); });
+    wrong.forEach(k => at(k, 'bad'));
+  } else {
+    // struny přechodu: šedě zbylé tóny všech tří boxů, přes ně čára, kudy rozklad prochází (od tlusté E po tenkou e)
+    const bad = new Set(wrong);
+    t.rest.forEach(q => { if (!bad.has(q.s + ':' + q.f)) dot(q.s, q.f, 'grey'); });
+    const d = t.pts.map((q, k) => (k ? 'L' : 'M') + P(sx(q.s)) + ',' + P(cy(q.f))).join(' ');
+    o.push(`<path d="${d}" fill="none" stroke="#46b477" stroke-width="${P(Math.max(3, sp * 0.12))}" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"/>`);
+    t.pts.forEach(q => dot(q.s, q.f, card.revealed ? 'show' : mine.has(q.s + ':' + q.f) ? 'ok' : 'miss'));
+    wrong.forEach(k => at(k, 'bad'));
+  }
+  board.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  board.innerHTML = o.join('');
+  geo = { x0, x1, sp, top, bot, fy, sx, cy };
+}
+
+function refresh() {
+  if (!card) return;
+  const t = card.t, rt = round.rt, bad = s => `<span class="bad">${s}</span>`;
+  prog.textContent = 'Správně ' + round.right;        // bez pořadí úlohy
+  $('qBox').textContent = SHAPES[t.sh].id;
+  $('qLbl').textContent = t.free ? 'Přechody' : 'Přejdi na strunách';
+  $('qStr').classList.toggle('sm', t.free);
+  $('qStr').innerHTML = t.free ? 'volně' : `${NAMES[t.a]}<i>+</i>${NAMES[t.b]}`;
+  if (!card.checked) {
+    rev.classList.remove('off');
+    go.classList.toggle('off', rt && !t.free);         // 2 prsty se strunami přechodu: úloha skončí sama po 14. tónu
+    go.textContent = rt ? 'Hotovo' : 'Zkontrolovat';
+    if (rt) {
+      go.disabled = !(card.good + card.nerr);
+      const err = card.nerr ? '<br>' + bad('Chyb: ' + card.nerr) : '';
+      msg.innerHTML = (t.free ? (card.good ? `Správně ${card.good}` : 'Hraj tóny pentatoniky') : `Nalezeno ${card.found.size} ze ${TONES}`) + err;
+    } else {
+      const marked = card.sel.size;
+      go.disabled = !marked;
+      msg.textContent = t.free ? (marked ? `Označeno ${marked}` : 'Označ tóny pentatoniky')
+        : (marked ? `Označeno ${marked} ze ${TONES}` : `Označ všech ${TONES} tónů`);
+    }
+  } else {
+    rev.classList.add('off'); go.classList.remove('off');
+    go.textContent = round.queue.length ? 'Další' : 'Výsledek';
+    go.disabled = false;
+    const path = t.free ? '<br>Celá pentatonika' : `<br>Boxy <b>${t.boxes.join(' → ')}</b>`;
+    let head;
+    if (card.revealed) head = 'Správná odpověď';
+    else if (card.ok) head = '<span class="ok">Správně ✓</span>';
+    else if (rt) head = bad(t.free ? `Správně ${card.hits}, chyb ${card.extra}` : `Chyb: ${card.extra}`);
+    else if (t.free) head = bad(`Správně ${card.hits}, mimo ${card.extra}`);
+    else head = bad(`Správně ${card.hits} ze ${TONES}` + (card.extra ? `, navíc ${card.extra}` : ''));
+    msg.innerHTML = head + path;
+  }
+  draw();
+}
+
+// Dotyk: reaguje celé políčko struna × pražec, ťuknutí mezi struny patří bližší struně.
+// Všechny značky: ťuknutí na prázdné políčko přidá značku, ťuknutí na značku ji zruší; na pořadí nezáleží.
+// 2 prsty: každé ťuknutí se hodnotí hned a nejde vzít zpět; správně je každý tón rozkladu (nebo pentatoniky), i už zahraný.
+board.addEventListener('pointerdown', e => {
+  if (!card || card.checked || !geo) return;
+  e.preventDefault();
+  const rc = board.getBoundingClientRect(), x = e.clientX - rc.left, y = e.clientY - rc.top;
+  if (x < geo.x0 - 4 || x > geo.x1 + 6 || y < geo.top || y > geo.bot + 4) return;
+  const i = Math.max(0, Math.min(5, Math.floor((x - geo.x0) / geo.sp)));
+  let n = 1; while (n < FRETS && y > geo.fy(n)) n++;
+  const k = i + ':' + n, t = card.t;
+  if (!round.rt) {
+    if (card.sel.has(k)) card.sel.delete(k); else { card.sel.add(k); tone(i, n); }
+    refresh(); return;
+  }
+  tone(i, n);
+  if ((t.free ? t.penta : t.set).has(k)) {
+    card.found.add(k); card.good++;
+    card.last.push(k); if (card.last.length > 2) card.last.shift();
+    if (!t.free && card.found.size === TONES) { check(false); return; }   // zazněl celý rozklad
+  } else {                                           // chyba: červená značka chvíli svítí, pak zmizí a hraje se dál
+    card.nerr++; card.errs.add(k);
+    const c = card, f = { k, until: Date.now() + FLASH_MS };
+    c.flash.push(f);
+    setTimeout(() => { c.flash = c.flash.filter(q => q !== f); if (card === c && !c.checked) draw(); }, FLASH_MS);
+  }
+  refresh();
+});
+board.addEventListener('contextmenu', e => e.preventDefault());
+window.addEventListener('resize', draw);
+if (window.ResizeObserver) new ResizeObserver(draw).observe(stage);
+
+// ---------- menu a výsledek ----------
+const pct = (a, n) => n ? Math.round(100 * a / n) + ' %' : '–';
+const INFO1 = {
+  str: 'Zadání určí <b>box</b> a <b>dvě struny</b> přechodu. Rozklad jde od tlusté E po tenkou e: na struně 2 tóny, na struně přechodu 3. Celkem <b>14 tónů</b> přes tři boxy, výchozí box začíná na 1. pražci.',
+  free: 'Zadání určí jen <b>box</b>, který začíná na 1. pražci. Hraješ tóny pentatoniky po celém krku a mezi boxy přecházíš, jak chceš. Hodnotí se jen to, jestli tón do pentatoniky patří.',
+};
+const INFO2 = {
+  all: 'Značky zůstávají vidět, ťuknutí na značku ji zruší a hodnotí se až po Zkontrolovat.',
+  two: 'Vidět jsou jen <b>poslední dvě značky</b> a každé ťuknutí se hodnotí hned: chyba blikne červeně a hraješ dál. Značky nejdou rušit.',
+};
+const segs = { oMode: 'mode', oMarks: 'marks' };
+function renderOpts() {
+  const o = store.opt;
+  Object.keys(segs).forEach(id => $(id).querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === o[segs[id]])));
+  $('oSnd').querySelectorAll('button').forEach(b => b.classList.toggle('on', (b.dataset.v === 'on') === o.snd));
+  $('oKey').querySelectorAll('button').forEach((b, pc) => b.classList.toggle('on', pc === o.key));
+  $('keyWrap').hidden = !o.snd;
+  $('info1').innerHTML = INFO1[o.mode];
+  $('info2').innerHTML = INFO2[o.marks] + (o.marks === 'two' ? (o.mode === 'free' ? ' Úlohu ukončíš tlačítkem Hotovo.' : ' Úloha skončí, když zazní všech 14 tónů.') : '');
+  $('bStart').textContent = `Start (${o.mode === 'free' ? ROUND_FREE : ROUND} úloh)`;
+}
+Object.keys(segs).forEach(id => $(id).addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  store.opt[segs[id]] = b.dataset.v; save(); renderOpts();
+}));
+const previewKey = () => playMidi(52 + ((store.opt.key - 4 + 12) % 12));   // základní tón tóniny mezi E a Eb
+$('oSnd').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  store.opt.snd = b.dataset.v === 'on'; save(); renderOpts();
+  if (store.opt.snd) previewKey();
+});
+KEYS.forEach((k, pc) => {
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = k;
+  b.addEventListener('click', () => { store.opt.key = pc; save(); renderOpts(); previewKey(); });
+  $('oKey').appendChild(b);
+});
+function showMenu() {
+  let h = '<div class="h">Box</div><div class="h">Zkoušeno</div><div class="h">Celé správně</div><div class="h">Tóny správně</div>';
+  SHAPES.forEach((s, i) => { const t = store.st[i]; h += `<div class="k">${s.id}</div><div>${t.n}×</div><div>${pct(t.ok, t.n)}</div><div>${pct(t.hit, t.tot)}</div>`; });
+  $('stats').innerHTML = h;
+  renderOpts();
+  resetArmed = false; $('bReset').textContent = 'Vymazat pokrok';
+  $('end').classList.remove('open'); $('menu').classList.add('open');
+}
+function showEnd() {
+  const n = round.tasks.length, first = round.tasks.filter(t => round.first[t.key]).length;
+  $('endScore').innerHTML = `${first} / ${n}<small>úloh napoprvé správně</small>`;
+  const rep = round.asked - n;
+  $('endLines').innerHTML = `Úloh celkem: <b>${round.asked}</b>` + (rep ? ` (z toho opakování <b>${rep}</b>)` : '') + `<br>Správně: <b>${round.right} / ${round.asked}</b>`;
+  let h = '<div class="h">Box</div><div class="h">Úloh</div><div class="h">Správně</div><div class="h">Napoprvé</div>';
+  SHAPES.forEach((s, i) => {
+    const p = round.per[i], mine = round.tasks.filter(t => t.sh === i);
+    h += `<div class="k">${s.id}</div><div>${p.n}×</div><div>${p.ok}</div><div>${mine.filter(t => round.first[t.key]).length} / ${mine.length}</div>`;
+  });
+  $('endTbl').innerHTML = h;
+  const weak = round.tasks.filter(t => !round.first[t.key]).map(taskName);
+  $('endWeak').innerHTML = weak.length ? `Napoprvé špatně: <b>${weak.join('; ')}</b>.` : 'Bez chyby.';
+  $('end').classList.add('open');
+}
+let resetArmed = false;
+$('bReset').addEventListener('click', () => {
+  if (!resetArmed) { resetArmed = true; $('bReset').textContent = 'Opravdu vymazat?'; return; }
+  const opt = store.opt; store = blank(); store.opt = opt; save(); showMenu();   // volby zůstávají, maže se jen úspěšnost
+});
+$('bStart').addEventListener('click', startRound);
+$('bAgain').addEventListener('click', startRound);
+$('bToMenu').addEventListener('click', showMenu);
+$('bMenu').addEventListener('click', showMenu);
+$('ver').textContent = VERSION;
+
+// ---------- celá obrazovka ----------
+const FS = {
+  in: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9 L4 4 L9 4 M20 9 L20 4 L15 4 M4 15 L4 20 L9 20 M20 15 L20 20 L15 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  out: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 L9 9 L4 9 M15 4 L15 9 L20 9 M9 20 L9 15 L4 15 M15 20 L15 15 L20 15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+};
+const bFs = $('bFs'), root = document.documentElement;
+function fsIcon() { bFs.innerHTML = document.fullscreenElement ? FS.out : FS.in; }
+if (root.requestFullscreen) {
+  bFs.addEventListener('click', () => {
+    const p = document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen();
+    if (p && p.catch) p.catch(() => {});
+  });
+  document.addEventListener('fullscreenchange', fsIcon);
+  fsIcon();
+} else bFs.style.visibility = 'hidden';
+
+showMenu();
+window.__prechody = { SHAPES, PAIRS, NAMES, KEYS, buildTask, buildFree, makeQueue, keyShift, playLog,
+  get card() { return card; }, get round() { return round; }, get geo() { return geo; }, get store() { return store; } };
+</script>
+</body>
+</html>

@@ -163,6 +163,15 @@ Verze: `struna.html` je vždy aktuální, `struna_vNN.html` jsou uložené jedno
 - kolo má 10 úloh: každý výchozí box dvakrát (nikdy dvakrát po sobě), u každé úlohy jiná dvojice strun; úloha vyřešená špatně se v kole vrátí znovu (nejdřív po dvou jiných úlohách, nejvýš dvakrát)
 - úlohy se nečíslují (je vidět jen počet správných); statistika po výchozích boxech, výsledek kola, pokrok se ukládá v zařízení (klíč `kviz-prechody`)
 - v menu a na obrazovce s výsledkem odkaz zpět na rozcestník, v menu číslo verze
-- bez zvuku
+- od v04 jsou na úvodní obrazovce volby, které si stránka pamatuje; úspěšnost je pro všechny volby společná
+  - **Zadání**: Struny přechodu (jako dřív) / Volně – zadaný je jen výchozí box od 1. pražce a správně je každý tón pentatoniky kdekoli na krku (pražce 1–15), v libovolném pořadí a počtu; kolo má 5 úloh, každý výchozí box jednou
+  - **Značky**: Všechny (jako dřív, hodnotí se po Zkontrolovat) / 2 prsty – vidět jsou jen poslední dvě správně zahraná místa a každé ťuknutí se hodnotí hned; značky nejdou rušit
+    - správně je každý tón rozkladu (ve volném zadání každý tón pentatoniky), i ten, který už zazněl; na pořadí nezáleží
+    - chyba se rozsvítí červeně, po 0,7 s zmizí a hraje se dál; správné řešení se při chybě neukazuje
+    - se strunami přechodu úloha skončí sama, když zazní všech 14 tónů; ve volném zadání ji ukončí tlačítko Hotovo
+    - úloha je správně, když v ní nebyla žádná chyba
+  - **Zvuk**: Vypnutý / Zapnutý – ťuknutí zahraje tón políčka dlouhý půl vteřiny (stejný syntetický zvuk jako trenažér), i když do pentatoniky nepatří; zrušení značky nehraje
+  - **Tónina** (jen při zapnutém zvuku, 12 tónin, výchozí A): mění jen zvuk – tóny se posunou tak, aby základní tón boxů zněl ve zvolené tónině (nejkratším posunem, o 6 půltónů dolů až 5 nahoru); poloha boxů na krku se nemění
+  - po vyhodnocení volného zadání je na krku šedě celá pentatonika, zahrané nebo označené tóny zeleně a chyby červeně; Ukázat odpověď ukáže celou pentatoniku
 
 Verze: `prechody.html` je vždy aktuální, `prechody_vNN.html` jsou uložené jednotlivé verze.
